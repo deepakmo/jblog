@@ -1,0 +1,46 @@
+Santa, Receiver, Clue
+Aisha, Ben, I make the best cocoa in the office
+Ben, Carmen, I cycle to work even when it snows
+Carmen, Dmitri, I have three cats and a very grumpy parrot
+Dmitri, Elena, I once ran a marathon dressed as an elf
+Elena, Farid, I always bring homemade cookies to meetings
+Farid, Grace, My desk is covered in tiny plants
+Grace, Hiro, I can solve a Rubik's cube in under a minute
+Hiro, Ingrid, I sing loudly in the car every morning
+Ingrid, Jamal, I have visited more than twenty countries
+Jamal, Keiko, I never miss a football match on Sundays
+Keiko, Lucas, I bake sourdough bread every weekend
+Lucas, Mei, I wear a different funny sock every day
+Mei, Noah, I play the ukulele at parties
+Noah, Olivia, I always forget my umbrella
+Olivia, Pedro, I collect vintage postcards
+Pedro, Rania, I make the spiciest curry you will ever taste
+Rania, Sven, I learned to juggle during lockdown
+Sven, Tanya, I swim in the lake all year round
+Tanya, Victor, I know every word of every holiday song
+Victor, Aisha, I have a tattoo of a tiny whale
+Wanda, Xavier, I grow tomatoes on my balcony
+Xavier, Yuki, I can't start the day without green tea
+Yuki, Zane, I ran the quiz night last spring
+Zane, Amara, I drive the oldest car in the car park
+Amara, Bruno, I knit scarves for the whole family
+Bruno, Chloe, I am always the first one in the office
+Chloe, Diego, I have a twin who lives abroad
+Diego, Esther, I teach salsa on Friday evenings
+Esther, Felix, I fold paper cranes when I'm thinking
+Felix, Gemma, I have climbed a volcano
+Gemma, Hamid, I own more board games than shelves
+Hamid, Isabel, I bring my dog to work on Fridays
+Isabel, Jonah, I photograph sunsets from the rooftop
+Jonah, Kavya, I paint watercolours of birds
+Kavya, Wanda, I can say the alphabet backwards
+Liam, Maya, I brew my own ginger beer
+Maya, Nikhil, I hike up a mountain every summer
+Nikhil, Oscar, I fix everyone's computer problems
+Oscar, Priya, I am terrified of butterflies
+Priya, Quentin, I won a pie-eating contest
+Quentin, Rosa, I write poems on sticky notes
+Rosa, Samir, I play chess online every lunch break
+Samir, Thea, I have a pet tortoise that is forty years old
+Thea, Umar, I speak four languages
+Umar, Liam, I always wear a red scarf in winter
