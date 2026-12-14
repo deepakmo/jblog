@@ -6,20 +6,24 @@ import { setMuted as setSoundMuted, sounds } from './sound.js';
 import { Snow, StringLights, Stars } from './components/Decor.jsx';
 import { StartScreen, PlayersScreen, EntriesScreen } from './screens/SetupScreens.jsx';
 import { PickScreen, GuessScreen, FoundScreen, ResultsScreen } from './screens/GameScreens.jsx';
+import AdminScreen from './screens/AdminScreen.jsx';
 
 const saved = loadSaved();
 
 export default function App() {
   const [game, setGame] = useState(() => saved?.game ?? G.initialState());
   const [muted, setMuted] = useState(() => saved?.muted ?? false);
-  // Show the start screen unless there is a game in progress to resume straight into.
-  const [showStart, setShowStart] = useState(() => !hasProgress(saved?.game));
+  const [adminPin, setAdminPin] = useState(() => saved?.adminPin ?? null);
+  // 'start' | 'game' | 'admin'. Resume straight into a game in progress.
+  const [view, setView] = useState(() => (hasProgress(saved?.game) ? 'game' : 'start'));
+  const showStart = view === 'start';
+  const setShowStart = (on) => setView(on ? 'start' : 'game');
   const gameRef = useRef(game);
   gameRef.current = game;
 
   useEffect(() => {
-    save({ game, muted });
-  }, [game, muted]);
+    save({ game, muted, adminPin });
+  }, [game, muted, adminPin]);
 
   useEffect(() => {
     setSoundMuted(muted);
@@ -33,14 +37,35 @@ export default function App() {
     return result;
   };
 
-  const screenKey = showStart ? 'start' : game.phase === 'guess' ? `guess-${game.current}` : game.phase === 'found' ? `found-${game.current}` : game.phase;
+  const screenKey = view === 'admin' ? 'admin' : showStart ? 'start' : game.phase === 'guess' ? `guess-${game.current}` : game.phase === 'found' ? `found-${game.current}` : game.phase;
 
   let screen;
-  if (showStart) {
+  if (view === 'admin') {
+    screen = (
+      <AdminScreen
+        game={game}
+        pin={adminPin}
+        onSetPin={setAdminPin}
+        update={update}
+        onClose={() => setView(hasProgress(game) ? 'game' : 'start')}
+        onStart={() => {
+          sounds.sleigh();
+          update(G.startGame);
+          setView('game');
+        }}
+        onResetAll={() => {
+          setGame(G.initialState());
+          setAdminPin(null);
+          setView('start');
+        }}
+      />
+    );
+  } else if (showStart) {
     screen = (
       <StartScreen
         canContinue={hasProgress(game)}
         onContinue={() => setShowStart(false)}
+        onAdmin={() => setView('admin')}
         onNew={() => {
           if (hasProgress(game) && !window.confirm('Start a new game? The current game will be lost.')) return;
           sounds.sleigh();
@@ -147,6 +172,12 @@ export default function App() {
           <span />
         )}
         {!showStart && <span className="topbar-title">Who is your Secret Santa?</span>}
+        <span className="topbar-right">
+        {view !== 'admin' && (
+          <button className="icon-btn" onClick={() => setView('admin')} aria-label="Admin panel" title="Admin panel">
+            ⚙️
+          </button>
+        )}
         <button
           className="icon-btn"
           onClick={() => setMuted((m) => !m)}
@@ -155,6 +186,7 @@ export default function App() {
         >
           {muted ? '🔇' : '🔊'}
         </button>
+        </span>
       </header>
       <main>
         <AnimatePresence mode="wait">

@@ -43,7 +43,9 @@ describe('setup', () => {
   it('removing a player removes their entries', () => {
     let s = setup();
     s = G.removePlayer({ ...s, phase: 'entries' }, 'A');
-    expect(s.entries.map((e) => `${e.santa}${e.receiver}`)).toEqual(['BC', 'DE', 'ED']);
+    // C gave to A: C keeps the clue but needs a new receiver
+    expect(s.entries.map((e) => `${e.santa}${e.receiver}`)).toEqual(['C', 'BC', 'DE', 'ED']);
+    expect(G.entryProblem(s, 'C')).toMatch(/Choose/);
   });
 
   it('can replace an entry', () => {
@@ -155,5 +157,88 @@ describe('guess edge cases', () => {
     expect(s.phase).toBe('entries');
     expect(s.players).toHaveLength(5);
     expect(s.entries).toEqual([]);
+  });
+});
+
+describe('admin panel', () => {
+  const base = () => {
+    let s = G.initialState();
+    for (const n of ['Ann', 'Ben', 'Cara', 'Dev']) s = G.addPlayer(s, n);
+    return s;
+  };
+
+  it('builds entries as drafts and only starts when complete', () => {
+    let s = base();
+    s = G.setAssignment(s, 'Ann', 'Ben');
+    expect(G.entryProblem(s, 'Ann')).toBe('Add a clue');
+    s = G.setClue(s, 'Ann', 'I love Ann things');
+    expect(G.entryProblem(s, 'Ann')).toBe("The clue mentions Ann's name");
+    s = G.setClue(s, 'Ann', 'I bake bread');
+    expect(G.entryProblem(s, 'Ann')).toBeNull();
+    s = G.setClue(s, 'Cara', 'I knit'); // clue before receiver is fine
+    expect(G.entryProblem(s, 'Cara')).toBe('Choose who they give to');
+    expect(G.entryProblem(s, 'Dev')).toBe('Choose who they give to · Add a clue');
+    expect(G.startGame(s).phase).toBe('players');
+    s = G.setAssignment(s, 'Ben', 'Cara');
+    s = G.setClue(s, 'Ben', 'tall');
+    s = G.setAssignment(s, 'Cara', 'Dev');
+    s = G.setAssignment(s, 'Dev', 'Ann');
+    s = G.setClue(s, 'Dev', 'loud');
+    expect(G.startGame(s).phase).toBe('pick');
+  });
+
+  it('refuses self-gifting and double receivers', () => {
+    let s = G.setAssignment(base(), 'Ann', 'Ben');
+    expect(G.setAssignment(s, 'Ann', 'Ann')).toBe(s);
+    expect(G.setAssignment(s, 'Cara', 'Ben')).toBe(s);
+    expect(G.setAssignment(s, 'Zed', 'Ben')).toBe(s);
+    s = G.setAssignment(s, 'Ann', ''); // clearing
+    expect(s.entries).toEqual([]);
+  });
+
+  it('auto-assigns everyone left, keeping existing pairs and clues', () => {
+    let s = G.setAssignment(base(), 'Ann', 'Ben');
+    s = G.setClue(s, 'Ann', 'hi');
+    s = G.setClue(s, 'Dev', 'my clue');
+    for (let seed = 0; seed < 30; seed++) {
+      let x = seed;
+      const rnd = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+      const t = G.autoAssign(s, rnd);
+      expect(G.unassignedSantas(t)).toEqual([]);
+      expect(t.entries.find((e) => e.santa === 'Ann').receiver).toBe('Ben');
+      expect(t.entries.find((e) => e.santa === 'Dev').clue).toBe('my clue');
+      t.entries.forEach((e) => expect(e.santa).not.toBe(e.receiver));
+      expect(new Set(t.entries.map((e) => e.receiver)).size).toBe(4);
+    }
+  });
+
+  it('auto-assign handles the last person being left with themselves', () => {
+    let s = base();
+    s = G.setAssignment(s, 'Ann', 'Ben');
+    s = G.setAssignment(s, 'Ben', 'Cara');
+    s = G.setAssignment(s, 'Cara', 'Ann');
+    s = G.autoAssign(s, () => 0.5); // only Dev → Dev would be left
+    expect(G.unassignedSantas(s)).toEqual([]);
+    s.entries.forEach((e) => expect(e.santa).not.toBe(e.receiver));
+    expect(new Set(s.entries.map((e) => e.receiver)).size).toBe(4);
+  });
+
+  it('imports a pasted list (commas, tabs, header, clue with commas)', () => {
+    const text = 'Santa,Receiver,Clue\nAnn, Ben, I bake, sing, and dance\nBen\tCara\tI cycle\nCara;Ann;I paint\nZoe\nAnn, Ann, me\nDev, Ben, x';
+    const { state, imported, errors } = G.importList(G.initialState(), text);
+    expect(state.players).toEqual(['Ann', 'Ben', 'Cara', 'Zoe', 'Dev']);
+    expect(imported).toBe(3);
+    expect(state.entries.find((e) => e.santa === 'Ann').clue).toBe('I bake, sing, and dance');
+    expect(errors).toHaveLength(2);
+    expect(errors[0]).toMatch(/Line 6.*own/);
+    expect(errors[1]).toMatch(/Line 7.*Ben already has a Santa \(Ann\)/);
+  });
+
+  it('stopGame returns to editing with progress cleared', () => {
+    let s = G.pickPlayer(setup(), 'B');
+    s = G.stopGame(s);
+    expect(s.phase).toBe('entries');
+    expect(s.played).toEqual([]);
+    expect(s.entries).toHaveLength(5);
   });
 });

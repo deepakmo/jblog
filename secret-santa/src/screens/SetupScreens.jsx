@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Santa from '../components/Santa.jsx';
 import Sleigh from '../components/Sleigh.jsx';
-import { validateNewPlayer, validatePlayers, validateEntry, canStart, hasEntry, sameName, MIN_PLAYERS, MAX_PLAYERS, COMPACT_FROM } from '../logic/validation.js';
+import { validateNewPlayer, validatePlayers, validateEntry, canStart, hasCompleteEntry, sameName, MIN_PLAYERS, MAX_PLAYERS, COMPACT_FROM } from '../logic/validation.js';
 import { sounds } from '../sound.js';
 
 // ---------------- Start ----------------
 
-export function StartScreen({ canContinue, onNew, onContinue }) {
+export function StartScreen({ canContinue, onNew, onContinue, onAdmin }) {
   return (
     <section className="screen screen--start">
       <Sleigh />
@@ -27,6 +27,9 @@ export function StartScreen({ canContinue, onNew, onContinue }) {
           {canContinue ? 'Start a new game' : 'New game'}
         </button>
       </div>
+      <button className="btn btn--ghost btn--small" onClick={onAdmin}>
+        ⚙️ Admin panel: enter members, pairs &amp; clues
+      </button>
     </section>
   );
 }
@@ -53,6 +56,7 @@ export function PlayersScreen({ players, onAdd, onRemove, onNext }) {
   return (
     <section className="screen">
       <h2>Who's playing?</h2>
+      <p className="hint">Organiser entering everything? Use the ⚙️ Admin panel instead.</p>
       <p className="hint">
         Add everyone's name: {MIN_PLAYERS} to {MAX_PLAYERS} players. <strong className="count">{players.length} added</strong>
       </p>
@@ -112,11 +116,11 @@ export function EntriesScreen({ players, entries, onSave, onRemoveEntry, onBack,
   const [redoFor, setRedoFor] = useState(null);
   const [savedName, setSavedName] = useState('');
 
-  const errors = validateEntry(players, entries, form);
+  const errors = validateEntry(players, entries, form, form.santa || null);
   const shown = touched ? errors : liveErrors(errors, form);
   const valid = Object.keys(errors).length === 0;
   const ready = canStart(players, entries);
-  const done = entries.length;
+  const done = players.filter((p) => hasCompleteEntry(players, entries, p)).length;
 
   const openForm = (santa = '') => {
     setForm({ santa, receiver: '', clue: '' });
@@ -137,9 +141,10 @@ export function EntriesScreen({ players, entries, onSave, onRemoveEntry, onBack,
 
   const az = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
   const sorted = [...players].sort(az);
-  const freeSantas = sorted.filter((p) => !hasEntry(entries, p));
+  const freeSantas = sorted.filter((p) => !hasCompleteEntry(players, entries, p));
   const compact = players.length >= COMPACT_FROM;
-  const takenReceivers = (p) => entries.some((e) => sameName(e.receiver, p));
+  // receivers already taken by someone else (the form's own draft doesn't count)
+  const takenReceivers = (p) => entries.some((e) => !sameName(e.santa, form.santa) && sameName(e.receiver, p));
 
   if (mode === 'saved') {
     return (
@@ -229,7 +234,7 @@ export function EntriesScreen({ players, entries, onSave, onRemoveEntry, onBack,
 
       <ul className={`entry-list ${compact ? 'entry-list--compact' : ''}`}>
         {sorted.map((p) => {
-          const has = hasEntry(entries, p);
+          const has = hasCompleteEntry(players, entries, p);
           return (
             <li key={p} className={has ? 'is-done' : ''}>
               <span className="status" aria-hidden="true">{has ? '✅' : '⏳'}</span>

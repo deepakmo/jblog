@@ -26,15 +26,17 @@ export function loadSaved(storage = globalThis.localStorage) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     const game = { ...initialState(), ...parsed.game };
-    return { game: isValidSaved(game) ? game : null, muted: parsed.muted === true };
+    const adminPin = typeof parsed.adminPin === 'string' ? parsed.adminPin : null;
+    return { game: isValidSaved(game) ? game : null, muted: parsed.muted === true, adminPin };
   } catch {
     return null;
   }
 }
 
-export function save({ game, muted }, storage = globalThis.localStorage) {
+/** adminPin: null = not chosen yet, '' = no PIN, otherwise the PIN. */
+export function save({ game, muted, adminPin = null }, storage = globalThis.localStorage) {
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify({ game, muted }));
+    storage?.setItem(STORAGE_KEY, JSON.stringify({ game, muted, adminPin }));
   } catch {
     /* storage full or disabled – the game still works, it just won't survive a refresh */
   }

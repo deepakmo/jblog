@@ -11,8 +11,8 @@ describe('storage', () => {
   it('round-trips game and mute setting', () => {
     const st = memory();
     const game = addPlayer(initialState(), 'Ann');
-    save({ game, muted: true }, st);
-    expect(loadSaved(st)).toEqual({ game, muted: true });
+    save({ game, muted: true, adminPin: '1234' }, st);
+    expect(loadSaved(st)).toEqual({ game, muted: true, adminPin: '1234' });
   });
 
   it('returns null for nothing or corrupt JSON', () => {

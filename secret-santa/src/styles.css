@@ -56,7 +56,7 @@ h2 { font-size: 1.75rem; font-weight: 800; text-align: center; }
 @keyframes twinkle { 50% { opacity: 0.2; } }
 
 .lights {
-  position: fixed; top: 0; left: 0; width: 100%; height: 48px; z-index: 5; pointer-events: none;
+  position: fixed; top: 0; left: 0; width: 100%; height: 48px; z-index: 7; pointer-events: none;
 }
 .lights .bulb { animation: glow 1.8s ease-in-out infinite; filter: drop-shadow(0 0 6px currentColor); }
 @keyframes glow { 50% { opacity: 0.35; filter: none; } }
@@ -65,7 +65,9 @@ h2 { font-size: 1.75rem; font-weight: 800; text-align: center; }
 .topbar {
   position: sticky; top: 0; z-index: 6;
   display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-  padding: 46px 0.75rem 0.25rem;
+  padding: 46px 0.75rem 0.6rem;
+  /* solid sky behind the bar so long pages scroll cleanly underneath */
+  background: linear-gradient(#0b1736 0%, #0f1f48 75%, #0f1f4800 100%);
 }
 .topbar-title { font-family: 'Mountains of Christmas', serif; font-weight: 700; color: var(--gold); font-size: 1.2rem; text-align: center; }
 .icon-btn {
@@ -262,4 +264,50 @@ textarea { resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .snow { display: none; }
+}
+
+/* ---------- admin panel ---------- */
+.topbar-right { display: flex; gap: 0.5rem; }
+.screen--admin { gap: 0.9rem; }
+.admin-head { text-align: center; }
+.admin-card {
+  width: 100%; background: var(--tile); border: 2px solid #ffffff25; border-radius: 20px; padding: 1rem 1.2rem;
+}
+.admin-card h3 { margin: 0 0 0.5rem; font-size: 1.25rem; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
+.admin-card--narrow { max-width: 560px; text-align: center; }
+.admin-card--row { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+.admin-status { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; border-color: var(--gold); }
+.admin-big { font-size: 1.6rem; color: var(--gold); }
+.actions--tight { margin-top: 0; }
+.pin-form { display: flex; gap: 0.6rem; margin-top: 0.8rem; }
+.pin-form input { letter-spacing: 0.3em; text-align: center; }
+.admin-warn, .admin-ok { margin-top: 0.6rem; padding: 0.6rem 0.9rem; border-radius: 14px; font-size: 0.95rem; }
+.admin-warn { background: #5a2530; border: 2px solid #ff8a8a80; }
+.admin-ok { background: #0f4f2a; border: 2px solid #2fbf5b80; }
+.admin-warn p, .admin-ok p { margin: 0.2em 0; }
+.admin-warn ul { margin: 0.3em 0; padding-left: 1.2em; }
+.link-btn { background: none; border: none; color: var(--gold); cursor: pointer; font-weight: 800; padding: 0.4em 0; min-height: 44px; }
+.paste textarea { font-size: 1rem; }
+code { background: #0003; padding: 0.1em 0.35em; border-radius: 6px; }
+.admin-tools { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 0.7rem; }
+.admin-filter { flex: 1 1 220px; min-height: 48px; font-size: 1rem; }
+.pair-table { display: grid; gap: 0.4rem; }
+.pair-row {
+  display: grid; grid-template-columns: minmax(110px, 1fr) minmax(150px, 1.1fr) minmax(200px, 2.6fr) minmax(150px, 1.2fr);
+  gap: 0.5rem; align-items: center; padding: 0.35rem 0.5rem; border-radius: 12px; background: #0b173680; border: 2px solid transparent;
+}
+.pair-row.is-ready { border-color: #2fbf5b55; }
+.pair-row--head { background: none; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.pair-row select, .pair-row input { min-height: 46px; font-size: 1rem; padding: 0.3em 0.6em; border-width: 2px; border-radius: 10px; }
+.pair-santa-name { font-weight: 800; font-size: 1.1rem; word-break: break-word; }
+.pair-status { font-size: 0.9rem; }
+.pair-status.is-problem { color: #ffcf8a; }
+.answer-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.answer-list li { display: flex; flex-direction: column; padding: 0.4em 0.7em; border-radius: 12px; background: #0b173680; }
+.answer-list li.is-done { opacity: 0.6; }
+.answer-list .hint { text-align: left; font-size: 0.9rem; }
+@media (max-width: 760px) {
+  .pair-row { grid-template-columns: 1fr 1fr; }
+  .pair-row--head { display: none; }
+  .pair-row > :nth-child(3), .pair-row > :nth-child(4) { grid-column: 1 / -1; }
 }

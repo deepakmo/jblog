@@ -11,6 +11,15 @@ npm run build    # static build in dist/ (relative paths, host anywhere)
 ```
 
 ## How it works
+
+**Admin panel (⚙️):** an organiser can enter everything in one place instead of passing the device around:
+members, who gives to whom, and each clue. It also lets you
+- paste a list (`Santa, Receiver, Clue` per line, from a spreadsheet),
+- randomly assign everyone who has no receiver yet (existing pairs and clues are kept),
+- see an answer sheet during the game, or stop the game to edit pairs.
+The panel is locked with an optional PIN (a light lock for a shared screen, stored on the device; not real security).
+
+**Or pass the device around:**
 1. Add the players (3 to 50, no duplicates). From 13 players on, the screens switch to a compact layout, names are sorted A→Z, and the guess screen gets a "Find a name" filter.
 2. Each person secretly adds: their name (Santa), who they give to, and a clue that doesn't contain their name. The clue is hidden after saving.
 3. **Start Game** unlocks once everyone gives once and receives once.

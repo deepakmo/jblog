@@ -86,3 +86,9 @@ export function canStart(players, entries) {
 }
 
 export const hasEntry = (entries, player) => entries.some((e) => sameName(e.santa, player));
+
+/** True if `player` has a finished, valid entry (admin drafts may be incomplete). */
+export const hasCompleteEntry = (players, entries, player) => {
+  const e = entries.find((x) => sameName(x.santa, player));
+  return !!e && isValidEntry(players, entries, e, e.santa);
+};
