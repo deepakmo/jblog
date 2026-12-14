@@ -1,0 +1,19 @@
+# Netlify build settings for the Secret Santa game (static Vite build).
+# If you connect the jblog repo for continuous deploys, set the base directory to "secret-santa".
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Long-lived caching for hashed assets; always revalidate the page itself.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
