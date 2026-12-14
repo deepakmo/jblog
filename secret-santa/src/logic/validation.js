@@ -1,6 +1,9 @@
 // Pure validation rules for players and Secret Santa entries. No React here.
 
 export const MIN_PLAYERS = 3;
+export const MAX_PLAYERS = 50;
+/** Above this many players the screens switch to a compact layout. */
+export const COMPACT_FROM = 13;
 
 export const normalize = (name) => name.trim().replace(/\s+/g, ' ');
 export const sameName = (a, b) => normalize(a).toLowerCase() === normalize(b).toLowerCase();
@@ -8,6 +11,7 @@ export const sameName = (a, b) => normalize(a).toLowerCase() === normalize(b).to
 /** Returns an error message, or null if `name` may be added to `players`. */
 export function validateNewPlayer(players, name) {
   const n = normalize(name ?? '');
+  if (players.length >= MAX_PLAYERS) return `The game is full: ${MAX_PLAYERS} players at most.`;
   if (!n) return 'Please type a name.';
   if (n.length > 24) return 'Keep names to 24 characters or fewer.';
   if (players.some((p) => sameName(p, n))) return `"${n}" is already playing.`;
@@ -16,6 +20,7 @@ export function validateNewPlayer(players, name) {
 
 export function validatePlayers(players) {
   if (players.length < MIN_PLAYERS) return `Add at least ${MIN_PLAYERS} players.`;
+  if (players.length > MAX_PLAYERS) return `${MAX_PLAYERS} players at most.`;
   for (let i = 0; i < players.length; i++) {
     for (let j = i + 1; j < players.length; j++) {
       if (sameName(players[i], players[j])) return `"${players[j]}" appears twice.`;

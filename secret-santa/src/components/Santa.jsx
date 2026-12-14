@@ -1,10 +1,17 @@
-// Original Santa illustration in SVG.
+// Original cute (chibi-style) Santa in SVG: big round head, shiny eyes,
+// rosy cheeks, fluffy beard, floppy hat and a little round body.
 // mood: 'idle' | 'wave' | 'shake' | 'cheer'
-// The waving arm and the head are separate groups so CSS can animate them
-// on their own (see .santa-* rules in styles.css).
+// The waving arm, the head and the eyes are separate groups so CSS can
+// animate them on their own (see .santa-* rules in styles.css).
+
+const BEARD_PUFFS = [
+  [62, 126, 16], [70, 146, 17], [86, 162, 18], [110, 170, 19],
+  [134, 162, 18], [150, 146, 17], [158, 126, 16],
+];
 
 export default function Santa({ mood = 'idle', size = 180, className = '' }) {
   const happy = mood === 'cheer';
+  const sad = mood === 'shake';
   return (
     <svg
       className={`santa santa--${mood} ${className}`}
@@ -12,76 +19,104 @@ export default function Santa({ mood = 'idle', size = 180, className = '' }) {
       width={size}
       height={(size * 250) / 220}
       role="img"
-      aria-label={
-        mood === 'shake' ? 'Santa shaking his head' : mood === 'cheer' ? 'Santa cheering' : 'Santa waving'
-      }
+      aria-label={sad ? 'Santa shaking his head' : happy ? 'Santa cheering' : 'Santa waving'}
     >
       <g className="santa-body">
-        {/* left arm (static, on hip) */}
-        <path d="M58 150 Q30 170 42 200" stroke="#c8102e" strokeWidth="22" strokeLinecap="round" fill="none" />
-        <circle cx="44" cy="204" r="13" fill="#1d6b3a" />
+        {/* boots */}
+        <ellipse cx="88" cy="240" rx="18" ry="10" fill="#2b2230" />
+        <ellipse cx="132" cy="240" rx="18" ry="10" fill="#2b2230" />
 
-        {/* body */}
-        <path d="M50 245 Q40 150 110 130 Q180 150 170 245 Z" fill="#d7192f" />
-        <path d="M110 132 L110 245" stroke="#fff" strokeWidth="14" />
-        <rect x="46" y="196" width="128" height="18" rx="4" fill="#1b1b1b" />
-        <rect x="98" y="192" width="24" height="26" rx="4" fill="none" stroke="#f4c430" strokeWidth="5" />
-        <path d="M48 238 Q110 252 172 238 L172 250 L48 250 Z" fill="#fff" />
+        {/* little round body */}
+        <ellipse cx="110" cy="204" rx="54" ry="40" fill="#e23345" />
+        <ellipse cx="96" cy="190" rx="22" ry="12" fill="#fff" opacity="0.18" />
+        <rect x="58" y="206" width="104" height="13" rx="6.5" fill="#3a2a35" />
+        <rect x="100" y="203" width="20" height="19" rx="5" fill="#ffd34d" />
+        <rect x="105" y="208" width="10" height="9" rx="2" fill="#3a2a35" />
+        <path d="M62 226 Q110 252 158 226 Q158 240 110 246 Q62 240 62 226 Z" fill="#fff" />
+        {/* buttons */}
+        <circle cx="110" cy="184" r="3.5" fill="#fff" />
+        <circle cx="110" cy="196" r="3.5" fill="#fff" />
+
+        {/* left arm: little stub with mitten */}
+        <ellipse cx="62" cy="200" rx="13" ry="20" fill="#e23345" transform="rotate(25 62 200)" />
+        <circle cx="54" cy="216" r="11" fill="#2fa36b" />
+        <rect x="50" y="203" width="20" height="8" rx="4" fill="#fff" transform="rotate(25 60 207)" />
 
         {/* waving arm */}
         <g className="santa-arm">
-          <path d="M160 150 Q185 130 190 95" stroke="#d7192f" strokeWidth="22" strokeLinecap="round" fill="none" />
-          <rect x="178" y="96" width="24" height="12" rx="6" fill="#fff" transform="rotate(-80 190 102)" />
-          <ellipse cx="191" cy="82" rx="14" ry="16" fill="#1d6b3a" />
-          <ellipse cx="178" cy="86" rx="6" ry="9" fill="#1d6b3a" transform="rotate(-30 178 86)" />
+          <ellipse cx="164" cy="176" rx="13" ry="22" fill="#e23345" transform="rotate(35 164 176)" />
+          <rect x="164" y="150" width="22" height="9" rx="4.5" fill="#fff" transform="rotate(35 175 155)" />
+          <circle cx="180" cy="146" r="12" fill="#2fa36b" />
+          <ellipse cx="170" cy="144" rx="5" ry="7" fill="#2fa36b" transform="rotate(-35 170 144)" />
         </g>
 
         {/* head */}
         <g className="santa-head">
-          {/* beard */}
-          <path
-            d="M62 96 Q60 150 88 162 Q100 176 110 168 Q120 176 132 162 Q160 150 158 96 Q140 120 110 118 Q80 120 62 96 Z"
-            fill="#fdfdfd"
-            stroke="#e3e8ef"
-            strokeWidth="2"
-          />
+          {/* fluffy beard */}
+          {BEARD_PUFFS.map(([x, y, r]) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill="#fff" />
+          ))}
+          <ellipse cx="110" cy="140" rx="50" ry="30" fill="#fff" />
           {/* face */}
-          <ellipse cx="110" cy="92" rx="38" ry="34" fill="#f6c9a5" />
-          <circle cx="86" cy="102" r="8" fill="#f2a0a0" opacity="0.7" />
-          <circle cx="134" cy="102" r="8" fill="#f2a0a0" opacity="0.7" />
+          <ellipse cx="110" cy="106" rx="50" ry="44" fill="#ffd9bf" />
+          {/* ears */}
+          <circle cx="60" cy="108" r="9" fill="#ffcaa8" />
+          <circle cx="160" cy="108" r="9" fill="#ffcaa8" />
+          {/* rosy cheeks */}
+          <ellipse cx="78" cy="122" rx="11" ry="7" fill="#ff8fa3" opacity="0.55" />
+          <ellipse cx="142" cy="122" rx="11" ry="7" fill="#ff8fa3" opacity="0.55" />
           {/* eyes */}
           {happy ? (
             <>
-              <path d="M88 88 Q95 80 102 88" stroke="#2b1a10" strokeWidth="4" fill="none" strokeLinecap="round" />
-              <path d="M118 88 Q125 80 132 88" stroke="#2b1a10" strokeWidth="4" fill="none" strokeLinecap="round" />
+              <path d="M80 106 Q89 94 98 106" stroke="#3a2a35" strokeWidth="5" fill="none" strokeLinecap="round" />
+              <path d="M122 106 Q131 94 140 106" stroke="#3a2a35" strokeWidth="5" fill="none" strokeLinecap="round" />
             </>
           ) : (
             <g className="santa-eyes">
-              <ellipse cx="95" cy="87" rx="5" ry="6" fill="#2b1a10" />
-              <ellipse cx="125" cy="87" rx="5" ry="6" fill="#2b1a10" />
-              <circle cx="97" cy="85" r="1.6" fill="#fff" />
-              <circle cx="127" cy="85" r="1.6" fill="#fff" />
+              <ellipse cx="89" cy="104" rx="9" ry="11" fill="#3a2a35" />
+              <ellipse cx="131" cy="104" rx="9" ry="11" fill="#3a2a35" />
+              <circle cx="92" cy="99" r="3.6" fill="#fff" />
+              <circle cx="134" cy="99" r="3.6" fill="#fff" />
+              <circle cx="86" cy="109" r="1.6" fill="#fff" />
+              <circle cx="128" cy="109" r="1.6" fill="#fff" />
             </g>
           )}
-          {/* eyebrows */}
-          <path d="M84 75 Q95 68 104 75" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
-          <path d="M116 75 Q125 68 136 75" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
-          {/* nose */}
-          <ellipse cx="110" cy="100" rx="9" ry="8" fill="#e88a7a" />
-          {/* moustache */}
-          <path d="M110 108 Q96 104 84 114 Q96 120 110 112 Q124 120 136 114 Q124 104 110 108 Z" fill="#fff" stroke="#e3e8ef" />
+          {/* eyebrows: worried when he shakes his head */}
+          {sad ? (
+            <>
+              <path d="M78 86 Q88 84 97 78" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
+              <path d="M123 78 Q132 84 142 86" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
+            </>
+          ) : (
+            <>
+              <path d="M79 84 Q89 77 98 82" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
+              <path d="M122 82 Q131 77 141 84" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
+            </>
+          )}
+          {/* button nose */}
+          <ellipse cx="110" cy="120" rx="7" ry="6" fill="#ff9c8a" />
+          <circle cx="108" cy="118" r="2" fill="#fff" opacity="0.7" />
+          {/* moustache puffs */}
+          <ellipse cx="99" cy="131" rx="12" ry="7" fill="#fff" transform="rotate(12 99 131)" />
+          <ellipse cx="121" cy="131" rx="12" ry="7" fill="#fff" transform="rotate(-12 121 131)" />
           {/* mouth */}
           {happy ? (
-            <path d="M100 120 Q110 134 120 120 Z" fill="#8a1c1c" />
-          ) : mood === 'shake' ? (
-            <path d="M102 124 Q110 119 118 124" stroke="#8a1c1c" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+            <path d="M101 140 Q110 154 119 140 Z" fill="#c2405a" />
+          ) : sad ? (
+            <path d="M104 146 Q110 141 116 146" stroke="#c2405a" strokeWidth="3.5" fill="none" strokeLinecap="round" />
           ) : (
-            <path d="M102 120 Q110 127 118 120" stroke="#8a1c1c" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+            <path d="M104 141 Q110 148 116 141" stroke="#c2405a" strokeWidth="3.5" fill="none" strokeLinecap="round" />
           )}
-          {/* hat */}
-          <path d="M70 68 Q78 18 128 14 Q170 18 178 54 Q150 34 140 62 Z" fill="#d7192f" />
-          <circle cx="180" cy="58" r="12" fill="#fff" />
-          <rect x="64" y="56" width="92" height="20" rx="10" fill="#fff" />
+          {/* floppy hat */}
+          <path d="M60 72 Q58 18 112 12 Q160 10 182 40 Q186 56 176 64 Q170 44 150 40 Q160 56 160 72 Z" fill="#e23345" />
+          <path d="M80 30 Q100 18 124 20" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity="0.25" fill="none" />
+          <circle cx="178" cy="68" r="14" fill="#fff" />
+          <rect x="52" y="62" width="116" height="24" rx="12" fill="#fff" />
+          {/* holly */}
+          <ellipse cx="70" cy="62" rx="10" ry="5" fill="#2fa36b" transform="rotate(-30 70 62)" />
+          <ellipse cx="84" cy="60" rx="10" ry="5" fill="#2fa36b" transform="rotate(25 84 60)" />
+          <circle cx="76" cy="66" r="4" fill="#e23345" />
+          <circle cx="82" cy="68" r="3.4" fill="#e23345" />
         </g>
       </g>
     </svg>

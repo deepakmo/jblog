@@ -47,7 +47,7 @@ export function GiftSvg({ index = 0, open = false, size = 110 }) {
 }
 
 /** A tappable gift box with a player's name, used on the pick screen. */
-export default function GiftBox({ name, index, played, onPick }) {
+export default function GiftBox({ name, index, delay = index, size = 110, played, onPick }) {
   return (
     <motion.button
       type="button"
@@ -57,11 +57,11 @@ export default function GiftBox({ name, index, played, onPick }) {
       aria-label={played ? `${name} (already played)` : `Pick ${name}`}
       initial={{ opacity: 0, y: 20, scale: 0.9 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ delay: index * 0.05 }}
+      transition={{ delay: delay * 0.04 }}
       whileHover={played ? undefined : { y: -6, rotate: index % 2 ? 3 : -3 }}
       whileTap={played ? undefined : { scale: 0.92 }}
     >
-      <GiftSvg index={index} open={played} />
+      <GiftSvg index={index} open={played} size={size} />
       <span className="gift-name">{name}</span>
       {played && <span className="gift-done" aria-hidden="true">✓</span>}
     </motion.button>

@@ -11,7 +11,7 @@ npm run build    # static build in dist/ (relative paths, host anywhere)
 ```
 
 ## How it works
-1. Add the players (3+, no duplicates).
+1. Add the players (3 to 50, no duplicates). From 13 players on, the screens switch to a compact layout, names are sorted A→Z, and the guess screen gets a "Find a name" filter.
 2. Each person secretly adds: their name (Santa), who they give to, and a clue that doesn't contain their name. The clue is hidden after saving.
 3. **Start Game** unlocks once everyone gives once and receives once.
 4. Tap a gift box. That player guesses their Santa from the clue; after 2 wrong guesses they can **Reveal**.

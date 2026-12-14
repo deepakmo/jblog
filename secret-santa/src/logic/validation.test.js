@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  MAX_PLAYERS,
   validateNewPlayer,
   validatePlayers,
   clueRevealsName,
@@ -14,6 +15,15 @@ describe('players', () => {
     expect(validateNewPlayer(players, '   ')).toMatch(/type a name/);
     expect(validateNewPlayer(players, ' ann ')).toMatch(/already playing/);
     expect(validateNewPlayer(players, 'Dan')).toBeNull();
+  });
+
+  it('allows up to 50 players', () => {
+    const many = Array.from({ length: MAX_PLAYERS }, (_, i) => `P${i + 1}`);
+    expect(MAX_PLAYERS).toBe(50);
+    expect(validatePlayers(many)).toBeNull();
+    expect(validateNewPlayer(many.slice(0, 49), 'New')).toBeNull();
+    expect(validateNewPlayer(many, 'New')).toMatch(/full/);
+    expect(validatePlayers([...many, 'P51'])).toMatch(/at most/);
   });
 
   it('needs at least 3 players', () => {

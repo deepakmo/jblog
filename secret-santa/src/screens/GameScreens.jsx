@@ -4,12 +4,16 @@ import Santa from '../components/Santa.jsx';
 import GiftBox, { GiftSvg } from '../components/GiftBox.jsx';
 import Confetti from '../components/Confetti.jsx';
 import { sounds } from '../sound.js';
+import { COMPACT_FROM } from '../logic/validation.js';
 
 // ---------------- Pick ----------------
 
 export function PickScreen({ players, played, chainComplete, onPick }) {
   const isPlayed = (p) => played.includes(p);
   const left = players.filter((p) => !isPlayed(p)).length;
+  const compact = players.length >= COMPACT_FROM;
+  // A→Z so a name is easy to find; each box keeps its own colour.
+  const order = players.map((p, i) => ({ p, i })).sort((a, b) => a.p.localeCompare(b.p, undefined, { sensitivity: 'base', numeric: true }));
   return (
     <section className="screen">
       <AnimatePresence>
@@ -20,10 +24,12 @@ export function PickScreen({ players, played, chainComplete, onPick }) {
         )}
       </AnimatePresence>
       <h2>{played.length === 0 ? 'Who goes first?' : 'Who plays next?'}</h2>
-      <p className="hint">Tap a gift box to begin.</p>
-      <div className="gifts">
-        {players.map((p, i) => (
-          <GiftBox key={p} name={p} index={i} played={isPlayed(p)} onPick={onPick} />
+      <p className="hint">
+        Tap a gift box to begin.{played.length > 0 && ` ${left} of ${players.length} still to play.`}
+      </p>
+      <div className={`gifts ${compact ? 'gifts--compact' : ''}`}>
+        {order.map(({ p, i }, pos) => (
+          <GiftBox key={p} name={p} index={i} delay={Math.min(pos, 20)} size={compact ? 62 : 110} played={isPlayed(p)} onPick={onPick} />
         ))}
       </div>
     </section>
@@ -36,11 +42,16 @@ export function GuessScreen({ current, clue, options, wrongGuesses, canReveal, o
   const controls = useAnimationControls();
   const [wrongTick, setWrongTick] = useState(0);
   const [lastWrong, setLastWrong] = useState(null);
+  const [filter, setFilter] = useState('');
+  const compact = options.length >= COMPACT_FROM - 1;
+  const q = filter.trim().toLowerCase();
+  const visible = q ? options.filter((p) => p.toLowerCase().includes(q)) : options;
 
   // New guesser → reset the local feedback.
   useEffect(() => {
     setWrongTick(0);
     setLastWrong(null);
+    setFilter('');
   }, [current]);
 
   const tap = (name) => {
@@ -60,7 +71,7 @@ export function GuessScreen({ current, clue, options, wrongGuesses, canReveal, o
       </h2>
 
       <div className="clue-row">
-        <Santa key={wrongTick} mood={wrongTick > 0 ? 'shake' : 'wave'} size={150} />
+        <Santa key={wrongTick} mood={wrongTick > 0 ? 'shake' : 'wave'} size={compact ? 120 : 150} />
         <motion.blockquote className="clue" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
           <span className="clue-label">Your Santa's clue</span>
           <p>“{clue}”</p>
@@ -77,8 +88,25 @@ export function GuessScreen({ current, clue, options, wrongGuesses, canReveal, o
         )}
       </p>
 
-      <motion.div className="names" animate={controls}>
-        {options.map((p) => {
+      {compact && (
+        <div className="name-filter">
+          <label className="sr-only" htmlFor="name-filter">
+            Find a name
+          </label>
+          <input
+            id="name-filter"
+            type="search"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder={`🔍 Find a name (${options.length} people)`}
+            autoComplete="off"
+          />
+        </div>
+      )}
+
+      <motion.div className={`names ${compact ? 'names--compact' : ''}`} animate={controls}>
+        {visible.length === 0 && <p className="hint">No name matches “{filter}”.</p>}
+        {visible.map((p) => {
           const wrong = wrongGuesses.includes(p);
           return (
             <motion.button
@@ -154,6 +182,7 @@ export function FoundScreen({ current, santa, revealed, next, everyoneDone, onCo
 // ---------------- Results ----------------
 
 export function ResultsScreen({ pairs, onPlayAgain, onNewGroup }) {
+  const compact = pairs.length >= COMPACT_FROM;
   const played = useRef(false);
   useEffect(() => {
     if (!played.current) sounds.fanfare();
@@ -165,9 +194,9 @@ export function ResultsScreen({ pairs, onPlayAgain, onNewGroup }) {
         <Confetti count={90} burstKey="results" />
       </div>
       <h2>🎉 Everyone found their Santa!</h2>
-      <ul className="pairs">
+      <ul className={`pairs ${compact ? 'pairs--compact' : ''}`}>
         {pairs.map(({ santa, receiver }, i) => (
-          <motion.li key={santa} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.12 }}>
+          <motion.li key={santa} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + Math.min(i * 0.12, 3) * (compact ? 0.4 : 1) }}>
             <span className="pair-santa">🎅 {santa}</span>
             <span className="pair-arrow" aria-label="gives to">→</span>
             <span className="pair-receiver">🎁 {receiver}</span>

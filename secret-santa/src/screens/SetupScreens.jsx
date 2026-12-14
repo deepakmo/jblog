@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Santa from '../components/Santa.jsx';
 import Sleigh from '../components/Sleigh.jsx';
-import { validateNewPlayer, validatePlayers, validateEntry, canStart, hasEntry, sameName, MIN_PLAYERS } from '../logic/validation.js';
+import { validateNewPlayer, validatePlayers, validateEntry, canStart, hasEntry, sameName, MIN_PLAYERS, MAX_PLAYERS, COMPACT_FROM } from '../logic/validation.js';
 import { sounds } from '../sound.js';
 
 // ---------------- Start ----------------
@@ -38,6 +38,7 @@ export function PlayersScreen({ players, onAdd, onRemove, onNext }) {
   const [touched, setTouched] = useState(false);
   const error = touched ? validateNewPlayer(players, name) : null;
   const ready = !validatePlayers(players);
+  const full = players.length >= MAX_PLAYERS;
 
   const submit = (e) => {
     e.preventDefault();
@@ -52,7 +53,9 @@ export function PlayersScreen({ players, onAdd, onRemove, onNext }) {
   return (
     <section className="screen">
       <h2>Who's playing?</h2>
-      <p className="hint">Add everyone's name. You need at least {MIN_PLAYERS}.</p>
+      <p className="hint">
+        Add everyone's name: {MIN_PLAYERS} to {MAX_PLAYERS} players. <strong className="count">{players.length} added</strong>
+      </p>
       <form className="row-form" onSubmit={submit} noValidate>
         <label className="sr-only" htmlFor="player-name">
           Player name
@@ -66,16 +69,17 @@ export function PlayersScreen({ players, onAdd, onRemove, onNext }) {
           maxLength={30}
           aria-invalid={!!error}
           aria-describedby="player-error"
+          disabled={full}
         />
-        <button className="btn btn--green" type="submit">
+        <button className="btn btn--green" type="submit" disabled={full}>
           Add
         </button>
       </form>
       <p id="player-error" className="error" role="alert">
-        {error}
+        {full ? `That's everyone: ${MAX_PLAYERS} players is the maximum.` : error}
       </p>
 
-      <ul className="chips" aria-label="Players">
+      <ul className={`chips ${players.length >= COMPACT_FROM ? 'chips--compact' : ''}`} aria-label="Players">
         <AnimatePresence>
           {players.map((p) => (
             <motion.li key={p} layout initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }}>
@@ -131,7 +135,10 @@ export function EntriesScreen({ players, entries, onSave, onRemoveEntry, onBack,
     setMode('saved');
   };
 
-  const freeSantas = players.filter((p) => !hasEntry(entries, p));
+  const az = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+  const sorted = [...players].sort(az);
+  const freeSantas = sorted.filter((p) => !hasEntry(entries, p));
+  const compact = players.length >= COMPACT_FROM;
   const takenReceivers = (p) => entries.some((e) => sameName(e.receiver, p));
 
   if (mode === 'saved') {
@@ -170,7 +177,7 @@ export function EntriesScreen({ players, entries, onSave, onRemoveEntry, onBack,
             I give a gift to
             <select value={form.receiver} onChange={(e) => setForm({ ...form, receiver: e.target.value })} aria-invalid={!!shown.receiver}>
               <option value="">Choose a person…</option>
-              {players
+              {sorted
                 .filter((p) => !sameName(p, form.santa) && !takenReceivers(p))
                 .map((p) => (
                   <option key={p}>{p}</option>
@@ -220,8 +227,8 @@ export function EntriesScreen({ players, entries, onSave, onRemoveEntry, onBack,
         <span style={{ width: `${(done / players.length) * 100}%` }} />
       </div>
 
-      <ul className="entry-list">
-        {players.map((p) => {
+      <ul className={`entry-list ${compact ? 'entry-list--compact' : ''}`}>
+        {sorted.map((p) => {
           const has = hasEntry(entries, p);
           return (
             <li key={p} className={has ? 'is-done' : ''}>

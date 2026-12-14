@@ -116,6 +116,30 @@ describe('full example from the brief', () => {
   });
 });
 
+describe('50 players', () => {
+  it('runs one 50-person chain to the end', () => {
+    const names = Array.from({ length: 50 }, (_, i) => `Player ${i + 1}`);
+    let s = G.initialState();
+    for (const n of names) s = G.addPlayer(s, n);
+    expect(G.addPlayer(s, 'One too many').players).toHaveLength(50);
+    s = G.goToEntries(s);
+    // Player i gives to Player i+1 (one big loop)
+    names.forEach((n, i) => {
+      s = G.saveEntry(s, { santa: n, receiver: names[(i + 1) % 50], clue: `clue #${i}` });
+    });
+    s = G.startGame(s);
+    expect(s.phase).toBe('pick');
+    expect(G.guessOptions(G.pickPlayer(s, 'Player 1')).slice(0, 3)).toEqual(['Player 2', 'Player 3', 'Player 4']);
+    s = G.pickPlayer(s, 'Player 1');
+    for (let k = 0; k < 50; k++) {
+      const santa = G.santaOf(s, s.current).santa;
+      s = G.continueGame(G.guess(s, santa).state);
+    }
+    expect(s.phase).toBe('finished');
+    expect(G.allPairs(s)).toHaveLength(50);
+  });
+});
+
 describe('guess edge cases', () => {
   it('ignores guessing yourself and repeated wrong guesses count once', () => {
     let s = G.pickPlayer(setup(), 'B');

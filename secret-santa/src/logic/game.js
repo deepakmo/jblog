@@ -79,8 +79,11 @@ export const hasPlayed = (state, name) => state.played.some((p) => sameName(p, n
 export const remainingPlayers = (state) => state.players.filter((p) => !hasPlayed(state, p));
 export const canReveal = (state) => state.phase === 'guess' && state.wrongGuesses.length >= REVEAL_AFTER;
 export const currentClue = (state) => (state.current ? santaOf(state, state.current)?.clue ?? '' : '');
-/** Options the current guesser can tap: everyone except themselves. */
-export const guessOptions = (state) => state.players.filter((p) => !sameName(p, state.current));
+const byName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+/** Options the current guesser can tap: everyone except themselves, A→Z so a name is easy to find. */
+export const guessOptions = (state) => state.players.filter((p) => !sameName(p, state.current)).sort(byName);
+/** Players in A→Z order (for the gift boxes). */
+export const sortedPlayers = (state) => [...state.players].sort(byName);
 
 /** Who plays after the current player: their Santa, unless that Santa already played. */
 export function nextInChain(state) {

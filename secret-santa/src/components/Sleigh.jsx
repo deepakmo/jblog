@@ -14,7 +14,7 @@ function SleighArt() {
     </g>
   );
   return (
-    <svg viewBox="0 0 330 100" width="100%" height="100%" aria-hidden="true">
+    <svg viewBox="0 -8 330 108" width="100%" height="100%" aria-hidden="true">
       {/* reins */}
       <path d="M120 56 Q150 66 170 52 M120 56 Q190 70 250 52" stroke="#f4c430" strokeWidth="2" fill="none" />
       {reindeer(170)}
@@ -27,13 +27,22 @@ function SleighArt() {
       {/* gift sack */}
       <ellipse cx="34" cy="34" rx="22" ry="20" fill="#7a4a1f" />
       <rect x="22" y="18" width="16" height="12" fill="#1d6b3a" />
-      {/* mini Santa */}
-      <rect x="62" y="20" width="36" height="26" rx="12" fill="#d7192f" />
-      <circle cx="80" cy="14" r="11" fill="#f6c9a5" />
-      <path d="M70 16 Q80 32 90 16 Z" fill="#fff" />
-      <path d="M68 10 Q76 -6 94 2 L90 10 Z" fill="#d7192f" />
-      <circle cx="96" cy="2" r="4" fill="#fff" />
-      <rect x="67" y="7" width="26" height="6" rx="3" fill="#fff" />
+      {/* mini cute Santa */}
+      <ellipse cx="80" cy="38" rx="19" ry="12" fill="#e23345" />
+      <circle cx="70" cy="28" r="7" fill="#fff" />
+      <circle cx="80" cy="31" r="8" fill="#fff" />
+      <circle cx="90" cy="28" r="7" fill="#fff" />
+      <circle cx="80" cy="18" r="13" fill="#ffd9bf" />
+      <ellipse cx="75" cy="18" rx="2.2" ry="2.8" fill="#3a2a35" />
+      <ellipse cx="85" cy="18" rx="2.2" ry="2.8" fill="#3a2a35" />
+      <circle cx="71" cy="23" r="2.6" fill="#ff8fa3" opacity="0.6" />
+      <circle cx="89" cy="23" r="2.6" fill="#ff8fa3" opacity="0.6" />
+      <circle cx="80" cy="23" r="2" fill="#ff9c8a" />
+      <path d="M66 10 Q68 -6 84 -6 Q98 -4 100 8 Q94 2 90 6 L92 10 Z" fill="#e23345" />
+      <circle cx="100" cy="9" r="4" fill="#fff" />
+      <rect x="65" y="7" width="30" height="7" rx="3.5" fill="#fff" />
+      {/* waving mitten */}
+      <circle cx="102" cy="26" r="4.5" fill="#2fa36b" />
     </svg>
   );
 }
