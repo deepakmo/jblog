@@ -11,8 +11,9 @@ describe('storage', () => {
   it('round-trips game and mute setting', () => {
     const st = memory();
     const game = addPlayer(initialState(), 'Ann');
-    save({ game, muted: true, adminPin: '1234' }, st);
-    expect(loadSaved(st)).toEqual({ game, muted: true, adminPin: '1234' });
+    const online = { code: 'ABCDE', hostToken: 'secret' };
+    save({ game, muted: true, adminPin: '1234', online }, st);
+    expect(loadSaved(st)).toEqual({ game, muted: true, adminPin: '1234', online });
   });
 
   it('returns null for nothing or corrupt JSON', () => {

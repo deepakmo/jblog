@@ -7,23 +7,126 @@ import { Snow, StringLights, Stars } from './components/Decor.jsx';
 import { StartScreen, PlayersScreen, EntriesScreen } from './screens/SetupScreens.jsx';
 import { PickScreen, GuessScreen, FoundScreen, ResultsScreen } from './screens/GameScreens.jsx';
 import AdminScreen from './screens/AdminScreen.jsx';
+import { HostLobby, PlayerView } from './screens/OnlineScreens.jsx';
+import { roomsApi } from './online/api.js';
 
 const saved = loadSaved();
 
+// A phone opened the join link (?room=CODE). If this device is that room's big
+// screen, drop the parameter and carry on as the host.
+const roomParam = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase() || null;
+const isOwnRoom = roomParam && saved?.online?.code === roomParam;
+if (isOwnRoom) history.replaceState(null, '', location.pathname);
+const phoneRoom = isOwnRoom ? null : roomParam;
+
+const SETUP = ['players', 'entries'];
+
 export default function App() {
+  return phoneRoom ? <PhoneApp code={phoneRoom} /> : <ScreenApp />;
+}
+
+/** Shared frame: night sky, snow, lights and the top bar. */
+function Frame({ left, title, right, muted, setMuted, children }) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="sky">
+        <Stars />
+        <Snow />
+        <div className="ground" aria-hidden="true" />
+      </div>
+      <StringLights />
+      <header className="topbar">
+        {left ?? <span />}
+        {title && <span className="topbar-title">{title}</span>}
+        <span className="topbar-right">
+          {right}
+          <button className="icon-btn" onClick={() => setMuted((m) => !m)} aria-label={muted ? 'Turn sound on' : 'Mute sound'} aria-pressed={muted}>
+            {muted ? '🔇' : '🔊'}
+          </button>
+        </span>
+      </header>
+      <main>{children}</main>
+    </MotionConfig>
+  );
+}
+
+/** A player's phone, opened from the room link. */
+function PhoneApp({ code }) {
+  const [muted, setMuted] = useState(() => saved?.muted ?? false);
+  useEffect(() => {
+    setSoundMuted(muted);
+    save({ ...(saved ?? { game: G.initialState() }), muted });
+  }, [muted]);
+  return (
+    <Frame title="Who is your Secret Santa?" muted={muted} setMuted={setMuted}>
+      <PlayerView code={code} />
+    </Frame>
+  );
+}
+
+/** The big screen (or a single device playing offline). */
+function ScreenApp() {
   const [game, setGame] = useState(() => saved?.game ?? G.initialState());
   const [muted, setMuted] = useState(() => saved?.muted ?? false);
   const [adminPin, setAdminPin] = useState(() => saved?.adminPin ?? null);
-  // 'start' | 'game' | 'admin'. Resume straight into a game in progress.
-  const [view, setView] = useState(() => (hasProgress(saved?.game) ? 'game' : 'start'));
+  // { code, hostToken } while this device is the big screen of an online room.
+  const [online, setOnline] = useState(() => saved?.online ?? null);
+  const [roomError, setRoomError] = useState('');
+  // 'start' | 'game' | 'admin'. Resume straight into a game (or room) in progress.
+  const [view, setView] = useState(() => (hasProgress(saved?.game) || saved?.online ? 'game' : 'start'));
   const showStart = view === 'start';
   const setShowStart = (on) => setView(on ? 'start' : 'game');
   const gameRef = useRef(game);
   gameRef.current = game;
 
   useEffect(() => {
-    save({ game, muted, adminPin });
-  }, [game, muted, adminPin]);
+    save({ game, muted, adminPin, online });
+  }, [game, muted, adminPin, online]);
+
+  // Online room: tell the phones how the game on the big screen is going.
+  const progressKey = `${game.phase}|${game.current}|${game.played.length}`;
+  useEffect(() => {
+    if (!online || SETUP.includes(game.phase)) return;
+    roomsApi
+      .progress(online.code, online.hostToken, {
+        phase: game.phase,
+        current: game.phase === 'guess' ? game.current : null,
+        played: game.played.length,
+        total: game.players.length,
+      })
+      .catch(() => {}); // phones just miss one update; the game itself is unaffected
+  }, [online, progressKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const createRoom = async () => {
+    if (hasProgress(game) && !window.confirm('Start a new game room? The current game on this screen will be lost.')) return;
+    setRoomError('');
+    try {
+      const { code, hostToken } = await roomsApi.create();
+      sounds.sleigh();
+      setGame(G.initialState());
+      setOnline({ code, hostToken });
+      setView('game');
+    } catch (e) {
+      setRoomError(e.message);
+    }
+  };
+
+  const leaveRoom = () => {
+    setOnline(null);
+    setGame(G.initialState());
+    setView('start');
+  };
+
+  /** Back to the room's lobby; `clearEntries` = new picks for a new round. */
+  const backToLobby = async (clearEntries) => {
+    try {
+      await roomsApi.reopen(online.code, online.hostToken, clearEntries);
+    } catch (e) {
+      if (e.status === 404) return leaveRoom();
+    }
+    setGame(G.initialState());
+    setView('game');
+  };
 
   useEffect(() => {
     setSoundMuted(muted);
@@ -37,7 +140,8 @@ export default function App() {
     return result;
   };
 
-  const screenKey = view === 'admin' ? 'admin' : showStart ? 'start' : game.phase === 'guess' ? `guess-${game.current}` : game.phase === 'found' ? `found-${game.current}` : game.phase;
+  const inLobby = !!online && SETUP.includes(game.phase);
+  const screenKey = view === 'admin' ? 'admin' : showStart ? 'start' : inLobby ? 'lobby' : game.phase === 'guess' ? `guess-${game.current}` : game.phase === 'found' ? `found-${game.current}` : game.phase;
 
   let screen;
   if (view === 'admin') {
@@ -47,7 +151,9 @@ export default function App() {
         pin={adminPin}
         onSetPin={setAdminPin}
         update={update}
-        onClose={() => setView(hasProgress(game) ? 'game' : 'start')}
+        online={!!online}
+        onStopGame={online ? () => backToLobby(false) : null}
+        onClose={() => setView(hasProgress(game) || online ? 'game' : 'start')}
         onStart={() => {
           sounds.sleigh();
           update(G.startGame);
@@ -63,15 +169,28 @@ export default function App() {
   } else if (showStart) {
     screen = (
       <StartScreen
-        canContinue={hasProgress(game)}
+        canContinue={hasProgress(game) || !!online}
+        continueLabel={online ? `Back to room ${online.code}` : 'Continue game'}
         onContinue={() => setShowStart(false)}
         onAdmin={() => setView('admin')}
+        onCreateRoom={createRoom}
+        roomError={roomError}
         onNew={() => {
-          if (hasProgress(game) && !window.confirm('Start a new game? The current game will be lost.')) return;
+          if ((hasProgress(game) || online) && !window.confirm('Start a new game on this device? The current game will be lost.')) return;
           sounds.sleigh();
+          setOnline(null);
           setGame(G.initialState());
           setShowStart(false);
         }}
+      />
+    );
+  } else if (inLobby) {
+    screen = (
+      <HostLobby
+        code={online.code}
+        hostToken={online.hostToken}
+        onLeaveRoom={leaveRoom}
+        onStarted={(players, entries) => setGame(G.startGame({ ...G.initialState(), players, entries }))}
       />
     );
   } else {
@@ -143,10 +262,9 @@ export default function App() {
         screen = (
           <ResultsScreen
             pairs={G.allPairs(game)}
-            onPlayAgain={() => update(G.playAgain)}
-            onNewGroup={() => {
-              setGame(G.newGroup());
-            }}
+            onPlayAgain={online ? () => backToLobby(true) : () => update(G.playAgain)}
+            onNewGroup={online ? leaveRoom : () => setGame(G.newGroup())}
+            online={!!online}
           />
         );
         break;
@@ -155,40 +273,28 @@ export default function App() {
     }
   }
 
+  // In an online lobby the players set everything up on their phones, so the admin panel is hidden there.
+  const showAdminButton = view !== 'admin' && !(inLobby && view === 'game');
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="sky">
-        <Stars />
-        <Snow />
-        <div className="ground" aria-hidden="true" />
-      </div>
-      <StringLights />
-      <header className="topbar">
-        {!showStart ? (
+    <Frame
+      muted={muted}
+      setMuted={setMuted}
+      title={!showStart ? 'Who is your Secret Santa?' : null}
+      left={
+        !showStart ? (
           <button className="icon-btn" onClick={() => setShowStart(true)} aria-label="Home">
             🏠
           </button>
-        ) : (
-          <span />
-        )}
-        {!showStart && <span className="topbar-title">Who is your Secret Santa?</span>}
-        <span className="topbar-right">
-        {view !== 'admin' && (
+        ) : null
+      }
+      right={
+        showAdminButton && (
           <button className="icon-btn" onClick={() => setView('admin')} aria-label="Admin panel" title="Admin panel">
             ⚙️
           </button>
-        )}
-        <button
-          className="icon-btn"
-          onClick={() => setMuted((m) => !m)}
-          aria-label={muted ? 'Turn sound on' : 'Mute sound'}
-          aria-pressed={muted}
-        >
-          {muted ? '🔇' : '🔊'}
-        </button>
-        </span>
-      </header>
-      <main>
+        )
+      }
+    >
         <AnimatePresence mode="wait">
           <motion.div
             key={screenKey}
@@ -201,7 +307,6 @@ export default function App() {
             {screen}
           </motion.div>
         </AnimatePresence>
-      </main>
-    </MotionConfig>
+    </Frame>
   );
 }

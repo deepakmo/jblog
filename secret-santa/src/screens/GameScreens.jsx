@@ -181,7 +181,7 @@ export function FoundScreen({ current, santa, revealed, next, everyoneDone, onCo
 
 // ---------------- Results ----------------
 
-export function ResultsScreen({ pairs, onPlayAgain, onNewGroup }) {
+export function ResultsScreen({ pairs, onPlayAgain, onNewGroup, online = false }) {
   const compact = pairs.length >= COMPACT_FROM;
   const played = useRef(false);
   useEffect(() => {
@@ -208,10 +208,14 @@ export function ResultsScreen({ pairs, onPlayAgain, onNewGroup }) {
           Play again
         </button>
         <button className="btn btn--ghost" onClick={onNewGroup}>
-          New group
+          {online ? 'Close room' : 'New group'}
         </button>
       </div>
-      <p className="hint">“Play again” keeps the same players and asks for new entries.</p>
+      <p className="hint">
+        {online
+          ? '“Play again” keeps everyone in the room; each person picks again on their phone.'
+          : '“Play again” keeps the same players and asks for new entries.'}
+      </p>
     </section>
   );
 }

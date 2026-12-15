@@ -27,16 +27,21 @@ export function loadSaved(storage = globalThis.localStorage) {
     const parsed = JSON.parse(raw);
     const game = { ...initialState(), ...parsed.game };
     const adminPin = typeof parsed.adminPin === 'string' ? parsed.adminPin : null;
-    return { game: isValidSaved(game) ? game : null, muted: parsed.muted === true, adminPin };
+    const o = parsed.online;
+    const online = o && typeof o.code === 'string' && typeof o.hostToken === 'string' ? { code: o.code, hostToken: o.hostToken } : null;
+    return { game: isValidSaved(game) ? game : null, muted: parsed.muted === true, adminPin, online };
   } catch {
     return null;
   }
 }
 
-/** adminPin: null = not chosen yet, '' = no PIN, otherwise the PIN. */
-export function save({ game, muted, adminPin = null }, storage = globalThis.localStorage) {
+/**
+ * adminPin: null = not chosen yet, '' = no PIN, otherwise the PIN.
+ * online: { code, hostToken } when this device is the big screen of an online room.
+ */
+export function save({ game, muted, adminPin = null, online = null }, storage = globalThis.localStorage) {
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify({ game, muted, adminPin }));
+    storage?.setItem(STORAGE_KEY, JSON.stringify({ game, muted, adminPin, online }));
   } catch {
     /* storage full or disabled – the game still works, it just won't survive a refresh */
   }

@@ -1,4 +1,4 @@
-# Netlify build settings for the Secret Santa game (static Vite build).
+# Netlify build settings for the Secret Santa game (Vite build + one API function).
 # If you connect the jblog repo for continuous deploys, set the base directory to "secret-santa".
 [build]
   command = "npm run build"
@@ -6,6 +6,11 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Online rooms API (netlify/functions/api.mjs) with Netlify Database.
+# Migrations in netlify/database/migrations are applied automatically on deploy.
+[functions]
+  node_bundler = "esbuild"
 
 # Long-lived caching for hashed assets; always revalidate the page itself.
 [[headers]]

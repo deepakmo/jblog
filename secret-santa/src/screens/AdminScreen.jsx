@@ -10,13 +10,25 @@ const SETUP_PHASES = ['players', 'entries'];
  * Admin panel: one organiser enters members, who gives to whom, and the clues.
  * Protected by an optional PIN (a light lock for a shared screen, not real security).
  */
-export default function AdminScreen({ game, pin, onSetPin, update, onStart, onClose, onResetAll }) {
+export default function AdminScreen({ game, pin, onSetPin, update, onStart, onClose, onResetAll, online = false, onStopGame = null }) {
   const [unlocked, setUnlocked] = useState(pin === '');
 
   if (pin === null) return <CreatePin onSetPin={(p) => { onSetPin(p); setUnlocked(true); }} onClose={onClose} />;
   if (!unlocked) return <EnterPin pin={pin} onUnlock={() => setUnlocked(true)} onClose={onClose} onResetAll={onResetAll} />;
 
-  if (!SETUP_PHASES.includes(game.phase)) return <GameInProgress game={game} update={update} onClose={onClose} />;
+  if (!SETUP_PHASES.includes(game.phase)) return <GameInProgress game={game} update={update} onClose={onClose} onStopGame={onStopGame} />;
+  if (online) {
+    return (
+      <section className="screen screen--center">
+        <div className="admin-card admin-card--narrow">
+          <h2>⚙️ Admin panel</h2>
+          <p className="lead">This screen is running an online game room: players pick and write clues on their own phones.</p>
+          <p className="hint">The admin panel is for games played on one device. Use the room's lobby to remove players or reset a pick.</p>
+          <div className="actions"><button className="btn btn--gold" onClick={onClose}>Back to the room</button></div>
+        </div>
+      </section>
+    );
+  }
   return <AdminEditor game={game} update={update} onStart={onStart} onClose={onClose} pin={pin} onSetPin={onSetPin} />;
 }
 
@@ -276,7 +288,7 @@ function AdminEditor({ game, update, onStart, onClose, pin, onSetPin }) {
 
 // ---------------- During a game ----------------
 
-function GameInProgress({ game, update, onClose }) {
+function GameInProgress({ game, update, onClose, onStopGame }) {
   const [confirm, setConfirm] = useState(false);
   const pairs = [...G.allPairs(game)].sort((a, b) => az(a.santa, b.santa));
   return (
@@ -299,7 +311,7 @@ function GameInProgress({ game, update, onClose }) {
         {confirm ? (
           <span className="redo-confirm">
             Stop the game? Everyone's progress is lost (pairs and clues are kept).
-            <button className="btn btn--red btn--small" onClick={() => update(G.stopGame)}>Stop</button>
+            <button className="btn btn--red btn--small" onClick={() => (onStopGame ? onStopGame() : update(G.stopGame))}>Stop</button>
             <button className="btn btn--ghost btn--small" onClick={() => setConfirm(false)}>Keep playing</button>
           </span>
         ) : (

@@ -1,16 +1,25 @@
 # Who is your Secret Santa 🎅
 
 A Secret Santa guessing game for a group sharing one screen (phone, tablet or projector).
-React + Vite, no backend; progress is saved in `localStorage`.
+React + Vite. Single-device games need no backend (progress is saved in `localStorage`);
+online game rooms use a small Netlify Function with Netlify Database.
 
 ```bash
 npm install
-npm run dev      # play locally
-npm test         # game-logic unit tests
-npm run build    # static build in dist/ (relative paths, host anywhere)
+npm run dev:api  # local rooms API on :8787 (in-memory Postgres emulator), only needed for game rooms
+npm run dev      # play locally (proxies /api to :8787)
+npm test         # unit tests: game logic + rooms API (against the local emulator)
+npm run build    # static build in dist/
 ```
 
 ## How it works
+
+**Game room (🌐 Create a game room):** the big screen creates a room and shows a code, a QR code and a link
+(`…/?room=CODE`). Everyone opens the link on their own phone, types their name, picks who they are
+Secret Santa for and writes a clue. The big screen lists who has joined and who is ready, and can
+remove someone or reset their pick. **Start Game** unlocks when at least 3 people are in and everyone
+is ready; the game is then played on the big screen while phones show whose turn it is and the progress.
+Rooms are deleted after 3 days. Phones check for updates every few seconds.
 
 **Admin panel (⚙️):** an organiser can enter everything in one place instead of passing the device around:
 members, who gives to whom, and each clue. It also lets you
@@ -28,6 +37,9 @@ The panel is locked with an optional PIN (a light lock for a shared screen, stor
 6. At the end, every Santa → receiver pair is shown.
 
 ## Code layout
+- `server/api.js` – the rooms API (`/api/rooms/...`); `netlify/functions/api.mjs` runs it on Netlify,
+  `server/dev-server.mjs` runs it locally. Tables are in `netlify/database/migrations/`.
+- `src/online/` – the API client and the polling hook used by the lobby and the phone screens.
 - `src/logic/` – pure game logic (validation, state machine, storage) with Vitest tests. No React.
 - `src/screens/` – the screens; `src/components/` – Santa, sleigh, gifts, snow, lights, confetti.
 - `src/sound.js` – sound effects generated with the Web Audio API (mute button in the corner).

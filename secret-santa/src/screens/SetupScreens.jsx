@@ -7,7 +7,7 @@ import { sounds } from '../sound.js';
 
 // ---------------- Start ----------------
 
-export function StartScreen({ canContinue, onNew, onContinue, onAdmin }) {
+export function StartScreen({ canContinue, continueLabel = 'Continue game', onNew, onContinue, onAdmin, onCreateRoom, roomError }) {
   return (
     <section className="screen screen--start">
       <Sleigh />
@@ -20,16 +20,23 @@ export function StartScreen({ canContinue, onNew, onContinue, onAdmin }) {
       <div className="actions">
         {canContinue && (
           <button className="btn btn--gold" onClick={onContinue}>
-            Continue game
+            {continueLabel}
           </button>
         )}
-        <button className={`btn ${canContinue ? 'btn--ghost' : 'btn--gold'}`} onClick={onNew}>
-          {canContinue ? 'Start a new game' : 'New game'}
+        <button className={`btn ${canContinue ? 'btn--ghost' : 'btn--gold'}`} onClick={onCreateRoom}>
+          🌐 Create a game room
         </button>
       </div>
-      <button className="btn btn--ghost btn--small" onClick={onAdmin}>
-        ⚙️ Admin panel: enter members, pairs &amp; clues
-      </button>
+      <p className="hint">Show the room on the big screen: everyone joins with the link on their own phone.</p>
+      {roomError && <p className="error" role="alert">{roomError}</p>}
+      <div className="actions actions--tight">
+        <button className="btn btn--ghost btn--small" onClick={onNew}>
+          📱 Play on this device only
+        </button>
+        <button className="btn btn--ghost btn--small" onClick={onAdmin}>
+          ⚙️ Admin panel
+        </button>
+      </div>
     </section>
   );
 }
