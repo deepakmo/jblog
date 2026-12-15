@@ -7,8 +7,8 @@ import { Snow, StringLights, Stars } from './components/Decor.jsx';
 import { StartScreen, PlayersScreen, EntriesScreen } from './screens/SetupScreens.jsx';
 import { PickScreen, GuessScreen, FoundScreen, ResultsScreen } from './screens/GameScreens.jsx';
 import AdminScreen from './screens/AdminScreen.jsx';
-import { HostLobby, PlayerView } from './screens/OnlineScreens.jsx';
-import { roomsApi } from './online/api.js';
+import { HostLobby, PlayerView, RoomSetupScreen, JoinCodeScreen } from './screens/OnlineScreens.jsx';
+import { roomsApi, joinUrl } from './online/api.js';
 
 const saved = loadSaved();
 
@@ -71,8 +71,7 @@ function ScreenApp() {
   const [adminPin, setAdminPin] = useState(() => saved?.adminPin ?? null);
   // { code, hostToken } while this device is the big screen of an online room.
   const [online, setOnline] = useState(() => saved?.online ?? null);
-  const [roomError, setRoomError] = useState('');
-  // 'start' | 'game' | 'admin'. Resume straight into a game (or room) in progress.
+  // 'start' | 'game' | 'admin' | 'roomSetup' | 'joinCode'. Resume straight into a game (or room) in progress.
   const [view, setView] = useState(() => (hasProgress(saved?.game) || saved?.online ? 'game' : 'start'));
   const showStart = view === 'start';
   const setShowStart = (on) => setView(on ? 'start' : 'game');
@@ -97,18 +96,23 @@ function ScreenApp() {
       .catch(() => {}); // phones just miss one update; the game itself is unaffected
   }, [online, progressKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const createRoom = async () => {
-    if (hasProgress(game) && !window.confirm('Start a new game room? The current game on this screen will be lost.')) return;
-    setRoomError('');
-    try {
-      const { code, hostToken } = await roomsApi.create();
-      sounds.sleigh();
-      setGame(G.initialState());
-      setOnline({ code, hostToken });
-      setView('game');
-    } catch (e) {
-      setRoomError(e.message);
-    }
+  const openRoomSetup = () => {
+    if ((hasProgress(game) || online) && !window.confirm('Set up a new game room? The current game on this screen will be lost.')) return;
+    setView('roomSetup');
+  };
+
+  /** Throws on failure so the setup screen can show the error. */
+  const createRoom = async (names) => {
+    const { code, hostToken } = await roomsApi.create(names);
+    sounds.sleigh();
+    setGame(G.initialState());
+    setOnline({ code, hostToken });
+    setView('game');
+  };
+
+  const joinRoom = (code) => {
+    if (online?.code === code) return setView('game'); // this screen is that room's host
+    location.assign(joinUrl(code));
   };
 
   const leaveRoom = () => {
@@ -141,10 +145,14 @@ function ScreenApp() {
   };
 
   const inLobby = !!online && SETUP.includes(game.phase);
-  const screenKey = view === 'admin' ? 'admin' : showStart ? 'start' : inLobby ? 'lobby' : game.phase === 'guess' ? `guess-${game.current}` : game.phase === 'found' ? `found-${game.current}` : game.phase;
+  const screenKey = ['admin', 'roomSetup', 'joinCode'].includes(view) ? view : showStart ? 'start' : inLobby ? 'lobby' : game.phase === 'guess' ? `guess-${game.current}` : game.phase === 'found' ? `found-${game.current}` : game.phase;
 
   let screen;
-  if (view === 'admin') {
+  if (view === 'roomSetup') {
+    screen = <RoomSetupScreen initialNames={online ? [] : game.players} onCreate={createRoom} onCancel={() => setView('start')} />;
+  } else if (view === 'joinCode') {
+    screen = <JoinCodeScreen onJoin={joinRoom} onCancel={() => setView('start')} />;
+  } else if (view === 'admin') {
     screen = (
       <AdminScreen
         game={game}
@@ -173,8 +181,8 @@ function ScreenApp() {
         continueLabel={online ? `Back to room ${online.code}` : 'Continue game'}
         onContinue={() => setShowStart(false)}
         onAdmin={() => setView('admin')}
-        onCreateRoom={createRoom}
-        roomError={roomError}
+        onCreateRoom={openRoomSetup}
+        onJoinRoom={() => setView('joinCode')}
         onNew={() => {
           if ((hasProgress(game) || online) && !window.confirm('Start a new game on this device? The current game will be lost.')) return;
           sounds.sleigh();
@@ -237,7 +245,8 @@ function ScreenApp() {
         screen = (
           <GuessScreen
             current={game.current}
-            clue={G.currentClue(game)}
+            clues={G.visibleClues(game)}
+            totalClues={G.currentClues(game).length}
             options={G.guessOptions(game)}
             wrongGuesses={game.wrongGuesses}
             canReveal={G.canReveal(game)}

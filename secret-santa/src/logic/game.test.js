@@ -242,3 +242,33 @@ describe('admin panel', () => {
     expect(s.entries).toHaveLength(5);
   });
 });
+
+describe('multiple clues (online rooms)', () => {
+  const start = () =>
+    G.startGame({
+      ...G.initialState(),
+      players: ['A', 'B', 'C'],
+      entries: [
+        { santa: 'A', receiver: 'B', clue: 'first', moreClues: ['second', 'third'] },
+        { santa: 'B', receiver: 'C', clue: 'only one' },
+        { santa: 'C', receiver: 'A', clue: 'third person', moreClues: [] },
+      ],
+    });
+
+  it('shows one more clue after each wrong guess', () => {
+    let s = G.pickPlayer(start(), 'B');
+    expect(G.currentClues(s)).toEqual(['first', 'second', 'third']);
+    expect(G.visibleClues(s)).toEqual(['first']);
+    s = G.guess(s, 'C').state;
+    expect(G.visibleClues(s)).toEqual(['first', 'second']);
+    expect(G.canReveal(s)).toBe(false);
+    s = G.guess(s, 'C').state; // same wrong name twice doesn't unlock more
+    expect(G.visibleClues(s)).toEqual(['first', 'second']);
+  });
+
+  it('works with a single clue', () => {
+    let s = G.pickPlayer(start(), 'C');
+    s = G.guess(s, 'A').state;
+    expect(G.visibleClues(s)).toEqual(['only one']);
+  });
+});

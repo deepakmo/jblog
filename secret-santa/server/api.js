@@ -1,18 +1,22 @@
 // Online rooms API. One handler, used by the Netlify Function, the local dev
 // server and the tests. `pool` is a pg-compatible pool (pg.Pool or Neon Pool).
 //
+// Flow: the host creates the room with the list of names. Each name is a seat;
+// a phone claims one ("I'm Ann"), picks who they give to and writes 1-3 clues.
+//
 // Secrets: before the game starts nobody but the player themselves can read
-// their receiver or clue. The host (big screen) gets all pairs only when it
+// their receiver or clues. The host (big screen) gets all pairs only when it
 // starts the game, because the game is played on that screen.
 
 import { randomUUID, randomInt } from 'node:crypto';
-import { MIN_PLAYERS, MAX_PLAYERS, normalize, clueRevealsName } from '../src/logic/validation.js';
+import { MIN_PLAYERS, MAX_PLAYERS, normalize, sameName, clueRevealsName } from '../src/logic/validation.js';
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 const CODE_LENGTH = 5;
 const ROOM_TTL_DAYS = 3;
 const MAX_NAME = 24;
 const MAX_CLUE = 200;
+export const MAX_CLUES = 3;
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -30,6 +34,27 @@ const json = (status, body) =>
 const newCode = () => Array.from({ length: CODE_LENGTH }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
 const newToken = () => randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '');
 const nameKey = (name) => normalize(name).toLowerCase();
+
+/** Check one name; returns the cleaned name or throws. */
+function cleanName(raw) {
+  const name = normalize(String(raw ?? ''));
+  if (!name) throw new HttpError(400, 'Names cannot be empty.');
+  if (name.length > MAX_NAME) throw new HttpError(400, `Keep names to ${MAX_NAME} characters or fewer ("${name}").`);
+  return name;
+}
+
+/** Check a list of clues; returns the non-empty cleaned clues or throws. */
+function cleanClues(raw, santaName) {
+  const list = (Array.isArray(raw) ? raw : [raw]).map((c) => normalize(String(c ?? ''))).filter(Boolean);
+  if (list.length === 0) throw new HttpError(400, 'Write at least one clue.');
+  if (list.length > MAX_CLUES) throw new HttpError(400, `Write at most ${MAX_CLUES} clues.`);
+  list.forEach((c, i) => {
+    const which = list.length > 1 ? `Clue ${i + 1}` : 'The clue';
+    if (c.length > MAX_CLUE) throw new HttpError(400, `${which} is too long (max ${MAX_CLUE} characters).`);
+    if (clueRevealsName(c, santaName)) throw new HttpError(400, `${which} can't contain your name!`);
+  });
+  return list;
+}
 
 async function readBody(req) {
   const text = await req.text();
@@ -79,21 +104,25 @@ export function createApi(pool) {
     if (who.role !== 'host') throw new HttpError(403, 'Only the game screen that created this room can do that.');
   };
   const requirePlayer = (who) => {
-    if (who.role !== 'player') throw new HttpError(403, 'Join the room first.');
+    if (who.role !== 'player') throw new HttpError(403, 'Choose your name first.');
     return who.me;
   };
   const requireLobby = (room) => {
     if (room.status !== 'lobby') throw new HttpError(409, 'The game has already started.');
   };
 
-  const isReady = (p) => !!p.receiver_id && !!p.clue;
+  const hasClues = (p) => Array.isArray(p.clues) && p.clues.length > 0;
+  const isJoined = (p) => !!p.token;
+  const isReady = (p) => isJoined(p) && !!p.receiver_id && hasClues(p);
+  const listPlayers = (code, db = pool) =>
+    db
+      .query('SELECT id, name, token, receiver_id, clues FROM players WHERE room_code = $1 ORDER BY name_key, id', [code])
+      .then((r) => r.rows);
 
   async function roomView(room, who) {
-    const players = await q(
-      'SELECT id, name, receiver_id, clue FROM players WHERE room_code = $1 ORDER BY joined_at, id',
-      [room.code],
-    );
+    const players = await listPlayers(room.code);
     const ready = players.filter(isReady).length;
+    const joined = players.filter(isJoined).length;
     const view = {
       code: room.code,
       status: room.status,
@@ -101,7 +130,9 @@ export function createApi(pool) {
       role: who.role,
       minPlayers: MIN_PLAYERS,
       maxPlayers: MAX_PLAYERS,
-      players: players.map((p) => ({ id: p.id, name: p.name, ready: isReady(p) })),
+      maxClues: MAX_CLUES,
+      players: players.map((p) => ({ id: p.id, name: p.name, joined: isJoined(p), ready: isReady(p) })),
+      joinedCount: joined,
       readyCount: ready,
       canStart: room.status === 'lobby' && players.length >= MIN_PLAYERS && ready === players.length,
       // Who already has a Santa (not who their Santa is), so phones only offer free people.
@@ -110,87 +141,131 @@ export function createApi(pool) {
     };
     if (who.role === 'player') {
       const { me } = who;
-      view.me = { id: me.id, name: me.name, receiverId: me.receiver_id, clue: me.clue ?? '' };
+      view.me = { id: me.id, name: me.name, receiverId: me.receiver_id, clues: me.clues ?? [] };
     }
     return view;
   }
 
   // ---------------- handlers ----------------
 
-  async function createRoom() {
+  async function createRoom(body) {
+    const names = (Array.isArray(body.names) ? body.names : []).map(cleanName);
+    if (names.length < MIN_PLAYERS) throw new HttpError(400, `Add at least ${MIN_PLAYERS} names.`);
+    if (names.length > MAX_PLAYERS) throw new HttpError(400, `At most ${MAX_PLAYERS} names.`);
+    names.forEach((n, i) => {
+      if (names.findIndex((m) => sameName(m, n)) !== i) throw new HttpError(400, `"${n}" is in the list twice.`);
+    });
     await q(`DELETE FROM rooms WHERE created_at < NOW() - INTERVAL '${ROOM_TTL_DAYS} days'`);
     const hostToken = newToken();
     for (let attempt = 0; attempt < 8; attempt++) {
       const code = newCode();
-      const rows = await q(
-        'INSERT INTO rooms (code, host_token) VALUES ($1, $2) ON CONFLICT (code) DO NOTHING RETURNING code',
-        [code, hostToken],
-      );
-      if (rows[0]) return json(201, { code, hostToken });
+      const created = await tx(pool, async (c) => {
+        const rows = (
+          await c.query(
+            'INSERT INTO rooms (code, host_token) VALUES ($1, $2) ON CONFLICT (code) DO NOTHING RETURNING code',
+            [code, hostToken],
+          )
+        ).rows;
+        if (!rows[0]) return false;
+        for (const name of names) {
+          await c.query('INSERT INTO players (id, room_code, name, name_key) VALUES ($1, $2, $3, $4)', [
+            randomUUID(),
+            code,
+            name,
+            nameKey(name),
+          ]);
+        }
+        return true;
+      });
+      if (created) return json(201, { code, hostToken });
     }
     throw new HttpError(503, 'Could not create a room, please try again.');
   }
 
-  async function join(room, body) {
-    const name = normalize(String(body.name ?? ''));
-    if (!name) throw new HttpError(400, 'Please type your name.');
-    if (name.length > MAX_NAME) throw new HttpError(400, `Keep names to ${MAX_NAME} characters or fewer.`);
+  /** A phone says "this is me": claim a free name. */
+  async function claim(room, body) {
+    const playerId = String(body.playerId ?? '');
     const token = newToken();
-    const id = randomUUID();
+    const rows = await q(
+      'UPDATE players SET token = $1, claimed_at = NOW() WHERE id = $2 AND room_code = $3 AND token IS NULL RETURNING name',
+      [token, playerId, room.code],
+    );
+    if (!rows[0]) {
+      const [p] = await q('SELECT name FROM players WHERE id = $1 AND room_code = $2', [playerId, room.code]);
+      if (!p) throw new HttpError(404, 'That name is no longer in this room.');
+      throw new HttpError(409, `${p.name} has already joined on another phone. If that's you, ask the host to free your name.`);
+    }
+    await q('UPDATE rooms SET updated_at = NOW() WHERE code = $1', [room.code]);
+    return json(200, { playerId, token, name: rows[0].name });
+  }
+
+  /** Host adds one more name in the lobby. */
+  async function addName(room, who, body) {
+    requireHost(who);
+    requireLobby(room);
+    const name = cleanName(body.name);
     await tx(pool, async (c) => {
-      // Lock the room row so the player count can't be raced past the maximum.
-      const locked = (await c.query('SELECT status FROM rooms WHERE code = $1 FOR UPDATE', [room.code])).rows[0];
-      if (locked.status !== 'lobby') throw new HttpError(409, 'The game has already started. Ask the host to add you next round.');
+      await c.query('SELECT 1 FROM rooms WHERE code = $1 FOR UPDATE', [room.code]);
       const [{ n }] = (await c.query('SELECT COUNT(*)::int AS n FROM players WHERE room_code = $1', [room.code])).rows;
       if (n >= MAX_PLAYERS) throw new HttpError(409, `This room is full (${MAX_PLAYERS} players).`);
       try {
-        await c.query(
-          'INSERT INTO players (id, room_code, name, name_key, token) VALUES ($1, $2, $3, $4, $5)',
-          [id, room.code, name, nameKey(name), token],
-        );
+        await c.query('INSERT INTO players (id, room_code, name, name_key) VALUES ($1, $2, $3, $4)', [
+          randomUUID(),
+          room.code,
+          name,
+          nameKey(name),
+        ]);
       } catch (e) {
-        if (e.code === '23505') throw new HttpError(409, `Someone called "${name}" has already joined. Add a surname or initial.`);
+        if (e.code === '23505') throw new HttpError(409, `"${name}" is already in the room.`);
         throw e;
       }
-      await c.query('UPDATE rooms SET updated_at = NOW() WHERE code = $1', [room.code]);
     });
-    return json(201, { playerId: id, token, name });
+    return json(201, await roomView(room, who));
   }
 
   async function saveEntry(room, who, body) {
     const me = requirePlayer(who);
     requireLobby(room);
     const receiverId = String(body.receiverId ?? '');
-    const clue = normalize(String(body.clue ?? ''));
     if (!receiverId) throw new HttpError(400, 'Choose who you give a gift to.');
     if (receiverId === me.id) throw new HttpError(400, "You can't be your own Secret Santa.");
-    if (!clue) throw new HttpError(400, 'Write a clue.');
-    if (clue.length > MAX_CLUE) throw new HttpError(400, `Keep the clue to ${MAX_CLUE} characters or fewer.`);
-    if (clueRevealsName(clue, me.name)) throw new HttpError(400, "The clue can't contain your name!");
+    const clues = cleanClues(body.clues ?? body.clue, me.name);
     const [receiver] = await q('SELECT id, name FROM players WHERE id = $1 AND room_code = $2', [receiverId, room.code]);
     if (!receiver) throw new HttpError(400, 'That person is no longer in the room.');
     try {
-      await q('UPDATE players SET receiver_id = $1, clue = $2 WHERE id = $3', [receiverId, clue, me.id]);
+      await q('UPDATE players SET receiver_id = $1, clues = $2 WHERE id = $3', [receiverId, JSON.stringify(clues), me.id]);
     } catch (e) {
       if (e.code === '23505') throw new HttpError(409, `Someone else just picked ${receiver.name}. Please choose another person.`);
       throw e;
     }
     await q('UPDATE rooms SET updated_at = NOW() WHERE code = $1', [room.code]);
-    return json(200, await roomView(room, { role: 'player', me: { ...me, receiver_id: receiverId, clue } }));
+    return json(200, await roomView(room, { role: 'player', me: { ...me, receiver_id: receiverId, clues } }));
   }
 
   async function clearEntry(room, who) {
     const me = requirePlayer(who);
     requireLobby(room);
-    await q('UPDATE players SET receiver_id = NULL, clue = NULL WHERE id = $1', [me.id]);
-    return json(200, await roomView(room, { role: 'player', me: { ...me, receiver_id: null, clue: null } }));
+    await q('UPDATE players SET receiver_id = NULL, clues = NULL WHERE id = $1', [me.id]);
+    return json(200, await roomView(room, { role: 'player', me: { ...me, receiver_id: null, clues: null } }));
   }
 
+  /** "That's not me": give the name back (and drop any pick) so the right person can take it. */
   async function leave(room, who) {
     const me = requirePlayer(who);
     requireLobby(room);
-    await q('DELETE FROM players WHERE id = $1', [me.id]);
+    await q('UPDATE players SET token = NULL, claimed_at = NULL, receiver_id = NULL, clues = NULL WHERE id = $1', [me.id]);
     return json(200, { ok: true });
+  }
+
+  /** Host frees a name that was taken on the wrong phone (or a lost phone). */
+  async function release(room, who, body) {
+    requireHost(who);
+    requireLobby(room);
+    await q(
+      'UPDATE players SET token = NULL, claimed_at = NULL, receiver_id = NULL, clues = NULL WHERE id = $1 AND room_code = $2',
+      [String(body.playerId ?? ''), room.code],
+    );
+    return json(200, await roomView(room, who));
   }
 
   async function kick(room, who, body) {
@@ -203,7 +278,7 @@ export function createApi(pool) {
   async function resetEntry(room, who, body) {
     requireHost(who);
     requireLobby(room);
-    await q('UPDATE players SET receiver_id = NULL, clue = NULL WHERE id = $1 AND room_code = $2', [
+    await q('UPDATE players SET receiver_id = NULL, clues = NULL WHERE id = $1 AND room_code = $2', [
       String(body.playerId ?? ''),
       room.code,
     ]);
@@ -213,10 +288,9 @@ export function createApi(pool) {
   async function start(room, who) {
     requireHost(who);
     requireLobby(room);
-    const players = await q('SELECT id, name, receiver_id, clue FROM players WHERE room_code = $1 ORDER BY joined_at, id', [
-      room.code,
-    ]);
-    if (players.length < MIN_PLAYERS) throw new HttpError(409, `At least ${MIN_PLAYERS} players need to join.`);
+    const players = await listPlayers(room.code);
+    if (players.length < MIN_PLAYERS) throw new HttpError(409, `At least ${MIN_PLAYERS} players are needed.`);
+    if (!players.every(isJoined)) throw new HttpError(409, 'Not everyone has joined yet.');
     if (!players.every(isReady)) throw new HttpError(409, 'Not everyone has picked who they give to and written a clue.');
     await q(
       "UPDATE rooms SET status = 'playing', progress = $2, updated_at = NOW() WHERE code = $1",
@@ -225,7 +299,7 @@ export function createApi(pool) {
     const byId = Object.fromEntries(players.map((p) => [p.id, p.name]));
     return json(200, {
       players: players.map((p) => p.name),
-      entries: players.map((p) => ({ santa: p.name, receiver: byId[p.receiver_id], clue: p.clue })),
+      entries: players.map((p) => ({ santa: p.name, receiver: byId[p.receiver_id], clue: p.clues[0], moreClues: p.clues.slice(1) })),
     });
   }
 
@@ -247,7 +321,7 @@ export function createApi(pool) {
   /** Back to the lobby. `clearEntries` = play again with new picks. */
   async function reopen(room, who, body) {
     requireHost(who);
-    if (body.clearEntries) await q('UPDATE players SET receiver_id = NULL, clue = NULL WHERE room_code = $1', [room.code]);
+    if (body.clearEntries) await q('UPDATE players SET receiver_id = NULL, clues = NULL WHERE room_code = $1', [room.code]);
     await q("UPDATE rooms SET status = 'lobby', progress = NULL, updated_at = NOW() WHERE code = $1", [room.code]);
     return json(200, await roomView(await getRoom(room.code), who));
   }
@@ -263,7 +337,7 @@ export function createApi(pool) {
 
       if (parts[0] !== 'rooms') throw new HttpError(404, 'Not found.');
       if (parts.length === 1) {
-        if (method === 'POST') return await createRoom();
+        if (method === 'POST') return await createRoom(await readBody(req));
         throw new HttpError(405, 'Method not allowed.');
       }
 
@@ -276,7 +350,9 @@ export function createApi(pool) {
 
       const routes = {
         'GET ': () => roomView(room, who).then((v) => json(200, v)),
-        'POST join': () => join(room, body),
+        'POST claim': () => claim(room, body),
+        'POST names': () => addName(room, who, body),
+        'POST release': () => release(room, who, body),
         'PUT entry': () => saveEntry(room, who, body),
         'DELETE entry': () => clearEntry(room, who),
         'DELETE me': () => leave(room, who),

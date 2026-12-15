@@ -38,7 +38,7 @@ export function PickScreen({ players, played, chainComplete, onPick }) {
 
 // ---------------- Guess ----------------
 
-export function GuessScreen({ current, clue, options, wrongGuesses, canReveal, onGuess, onReveal }) {
+export function GuessScreen({ current, clues, totalClues = clues.length, options, wrongGuesses, canReveal, onGuess, onReveal }) {
   const controls = useAnimationControls();
   const [wrongTick, setWrongTick] = useState(0);
   const [lastWrong, setLastWrong] = useState(null);
@@ -73,15 +73,22 @@ export function GuessScreen({ current, clue, options, wrongGuesses, canReveal, o
       <div className="clue-row">
         <Santa key={wrongTick} mood={wrongTick > 0 ? 'shake' : 'wave'} size={compact ? 120 : 150} />
         <motion.blockquote className="clue" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-          <span className="clue-label">Your Santa's clue</span>
-          <p>“{clue}”</p>
+          <span className="clue-label">
+            {totalClues > 1 ? `Your Santa's clues (${clues.length} of ${totalClues})` : "Your Santa's clue"}
+          </span>
+          {clues.map((c, i) => (
+            <motion.p key={i} className={i === clues.length - 1 && i > 0 ? 'clue-new' : ''}
+              initial={i > 0 ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }}>
+              {totalClues > 1 && <span className="clue-num">{i + 1}.</span>} “{c}”
+            </motion.p>
+          ))}
         </motion.blockquote>
       </div>
 
       <p className="feedback" role="status" aria-live="polite">
         {lastWrong ? (
           <motion.span key={wrongTick} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-            Not {lastWrong}… Try again! 🎄
+            Not {lastWrong}… {clues.length > 1 && clues.length === 1 + wrongGuesses.length ? 'Here’s another clue! ' : ''}Try again! 🎄
           </motion.span>
         ) : (
           'Tap a name to guess.'

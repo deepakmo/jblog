@@ -88,6 +88,13 @@ export const hasPlayed = (state, name) => state.played.some((p) => sameName(p, n
 export const remainingPlayers = (state) => state.players.filter((p) => !hasPlayed(state, p));
 export const canReveal = (state) => state.phase === 'guess' && state.wrongGuesses.length >= REVEAL_AFTER;
 export const currentClue = (state) => (state.current ? santaOf(state, state.current)?.clue ?? '' : '');
+/** All clues of the current guesser's Santa: the main clue plus any extra ones (online rooms allow up to 3). */
+export const currentClues = (state) => {
+  const e = state.current ? santaOf(state, state.current) : null;
+  return e ? [e.clue, ...(e.moreClues ?? [])].filter((c) => c && c.trim()) : [];
+};
+/** Clues shown so far: the first one, plus one more for each wrong guess. */
+export const visibleClues = (state) => currentClues(state).slice(0, 1 + state.wrongGuesses.length);
 const byName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 /** Options the current guesser can tap: everyone except themselves, A→Z so a name is easy to find. */
 export const guessOptions = (state) => state.players.filter((p) => !sameName(p, state.current)).sort(byName);

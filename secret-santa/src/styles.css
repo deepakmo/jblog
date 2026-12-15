@@ -356,3 +356,27 @@ code { background: #0003; padding: 0.1em 0.35em; border-radius: 6px; }
 @media (max-width: 760px) {
   .lobby { grid-template-columns: 1fr; }
 }
+
+/* ---------- room flow: names first, multiple clues ---------- */
+.clue p + p { margin-top: 0.35em; padding-top: 0.35em; border-top: 2px dashed rgba(196, 30, 58, 0.25); }
+.clue-num { color: var(--red); margin-right: 0.15em; }
+.clue-new { color: #0d5c37; }
+.code-input { text-transform: uppercase; letter-spacing: 0.3em; font-weight: 900; text-align: center; max-width: 9em; }
+.paste-box { width: 100%; max-width: 640px; }
+.paste-box textarea { width: 100%; }
+.link-btn { align-self: center; }
+.pick-btn.is-taken { opacity: 0.45; cursor: not-allowed; }
+.pick-btn small { display: block; font-size: 0.75em; font-weight: 700; }
+.lobby-list li.is-waiting { opacity: 0.6; border-style: dashed; }
+.lobby-legend { margin: 0 0 0.5rem; font-size: 0.95rem; }
+.row-form--small { margin-top: 0.8rem; }
+.row-form--small input { font-size: 1rem; padding: 0.5rem 0.8rem; }
+.clue-fieldset { border: 0; padding: 0; margin: 0; width: 100%; }
+.clue-fieldset legend { font-weight: 800; font-size: 1.2rem; margin-bottom: 0.2rem; }
+.clue-input { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-bottom: 0.6rem; }
+.clue-input label { flex: 1 1 auto; }
+.clue-input .error { flex-basis: 100%; margin: 0; }
+.my-clues { list-style: none; padding: 0; margin: 0.6rem 0; display: grid; gap: 0.5rem; }
+.my-clues .my-clue { margin: 0; }
+.my-clues .clue-num { color: var(--red); }
+.screen > .pick-grid { width: 100%; max-width: 640px; }

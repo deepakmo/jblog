@@ -7,7 +7,7 @@ import { sounds } from '../sound.js';
 
 // ---------------- Start ----------------
 
-export function StartScreen({ canContinue, continueLabel = 'Continue game', onNew, onContinue, onAdmin, onCreateRoom, roomError }) {
+export function StartScreen({ canContinue, continueLabel = 'Continue game', onNew, onContinue, onAdmin, onCreateRoom, onJoinRoom }) {
   return (
     <section className="screen screen--start">
       <Sleigh />
@@ -26,9 +26,11 @@ export function StartScreen({ canContinue, continueLabel = 'Continue game', onNe
         <button className={`btn ${canContinue ? 'btn--ghost' : 'btn--gold'}`} onClick={onCreateRoom}>
           🌐 Create a game room
         </button>
+        <button className="btn btn--ghost" onClick={onJoinRoom}>
+          🔑 Join with a code
+        </button>
       </div>
-      <p className="hint">Show the room on the big screen: everyone joins with the link on their own phone.</p>
-      {roomError && <p className="error" role="alert">{roomError}</p>}
+      <p className="hint">The host adds the names and shows the room on the big screen; everyone joins on their own phone.</p>
       <div className="actions actions--tight">
         <button className="btn btn--ghost btn--small" onClick={onNew}>
           📱 Play on this device only

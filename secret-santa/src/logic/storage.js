@@ -15,7 +15,12 @@ export function isValidSaved(s) {
     isStringArray(s.played) &&
     isStringArray(s.wrongGuesses) &&
     Array.isArray(s.entries) &&
-    s.entries.every((e) => e && ['santa', 'receiver', 'clue'].every((k) => typeof e[k] === 'string')) &&
+    s.entries.every(
+      (e) =>
+        e &&
+        ['santa', 'receiver', 'clue'].every((k) => typeof e[k] === 'string') &&
+        (e.moreClues === undefined || isStringArray(e.moreClues)),
+    ) &&
     (s.current === null || typeof s.current === 'string')
   );
 }

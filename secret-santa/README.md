@@ -14,11 +14,18 @@ npm run build    # static build in dist/
 
 ## How it works
 
-**Game room (🌐 Create a game room):** the big screen creates a room and shows a code, a QR code and a link
-(`…/?room=CODE`). Everyone opens the link on their own phone, types their name, picks who they are
-Secret Santa for and writes a clue. The big screen lists who has joined and who is ready, and can
-remove someone or reset their pick. **Start Game** unlocks when at least 3 people are in and everyone
-is ready; the game is then played on the big screen while phones show whose turn it is and the progress.
+**Game room (🌐 Create a game room):**
+1. The host types (or pastes) the players' names and creates the room.
+2. The big screen shows the room code, a QR code and a link (`…/?room=CODE`).
+3. Players open the link, or tap **🔑 Join with a code** on the start screen and type the code.
+4. Each player taps their own name (taken names are greyed out), picks who they are Secret Santa for,
+   and writes 1–3 clues. Extra clues appear on the big screen one at a time, after each wrong guess.
+5. The lobby shows ⚪ not joined, ⏳ choosing, ✅ ready. The host can add a forgotten name, remove a name,
+   reset someone's pick, or free a name that was tapped on the wrong phone ("Not Ann? Change name" does
+   the same from the phone).
+6. **Start Game** unlocks when everyone has joined and is ready. The game is played on the big screen;
+   phones show whose turn it is and the progress.
+
 Rooms are deleted after 3 days. Phones check for updates every few seconds.
 
 **Admin panel (⚙️):** an organiser can enter everything in one place instead of passing the device around:

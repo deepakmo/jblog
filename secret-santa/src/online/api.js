@@ -43,10 +43,12 @@ async function request(method, path, { token, body } = {}) {
 }
 
 export const roomsApi = {
-  create: () => request('POST', '/rooms'),
+  create: (names) => request('POST', '/rooms', { body: { names } }),
   get: (code, token) => request('GET', `/rooms/${code}`, { token }),
-  join: (code, name) => request('POST', `/rooms/${code}/join`, { body: { name } }),
-  saveEntry: (code, token, receiverId, clue) => request('PUT', `/rooms/${code}/entry`, { token, body: { receiverId, clue } }),
+  claim: (code, playerId) => request('POST', `/rooms/${code}/claim`, { body: { playerId } }),
+  saveEntry: (code, token, receiverId, clues) => request('PUT', `/rooms/${code}/entry`, { token, body: { receiverId, clues } }),
+  addName: (code, token, name) => request('POST', `/rooms/${code}/names`, { token, body: { name } }),
+  release: (code, token, playerId) => request('POST', `/rooms/${code}/release`, { token, body: { playerId } }),
   clearEntry: (code, token) => request('DELETE', `/rooms/${code}/entry`, { token }),
   leave: (code, token) => request('DELETE', `/rooms/${code}/me`, { token }),
   kick: (code, token, playerId) => request('POST', `/rooms/${code}/kick`, { token, body: { playerId } }),
@@ -57,3 +59,6 @@ export const roomsApi = {
 };
 
 export const joinUrl = (code) => `${location.origin}${location.pathname}?room=${code}`;
+
+/** Room codes are 5 letters/digits; people may type them in lower case or with spaces. */
+export const cleanCode = (raw) => String(raw ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
