@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Techies Premier League S3 – Photo Template</title>
+<meta name="claude:search" content="A photo template maker for the Techies Premier League Season 3 frame. Add photos, drag and zoom each one behind the league and sponsor logo overlay, then download the finished 1920x1080 image as JPG or PNG. Works like a photo frame or poster generator.">
 <style>
   :root {
     --bg: #141118;
@@ -77,7 +78,7 @@
       <canvas id="stage" class="empty" width="1920" height="1080" aria-label="Template preview"></canvas>
       <div class="drop-hint" id="dropHint"><span>Click, drop or paste photos here</span></div>
     </div>
-    <p class="tip">Drag the photo to move it · scroll or pinch to zoom · double-click to reset</p>
+    <p class="tip" id="tip">Drag the photo to move it · scroll or pinch to zoom · double-click to reset</p>
   </div>
 
   <aside>
@@ -128,6 +129,7 @@
   const downloadAllBtn = document.getElementById('downloadAll');
   const thumbsSection = document.getElementById('thumbsSection');
   const thumbList = document.getElementById('thumbList');
+  const tipEl = document.getElementById('tip');
 
   /** @type {{img: HTMLImageElement, name: string, base: number, zoom: number, cx: number, cy: number, thumb: HTMLCanvasElement, el: HTMLElement}[]} */
   const items = [];
@@ -216,7 +218,7 @@
         if (current < 0 || items.length - 1 === first) select(items.length - 1);
         else sync();
       };
-      img.onerror = () => alert('Could not read "' + file.name + '". Try a JPG or PNG.');
+      img.onerror = () => { tipEl.textContent = 'Could not read "' + file.name + '". Try a JPG or PNG.'; };
       img.src = url;
     });
   }
@@ -326,23 +328,33 @@
   fitContainBtn.onclick = () => fit('contain');
 
   // ---------- export ----------
+  // Inside a Claude artifact, files are saved through the "downloads" capability;
+  // anywhere else, a normal <a download> link is used.
+  const hostDownloads = window.claude?.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
+
+  async function saveBlob(blob, filename) {
+    const d = await hostDownloads;
+    if (d) {
+      try { await d.save({ filename, data: blob }); }
+      catch (err) { if (err?.code !== 'declined') console.warn('Save failed', err); }
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
   function exportItem(it) {
-    return new Promise(resolve => {
-      const c = document.createElement('canvas');
-      c.width = W; c.height = H;
-      render(c, it);
-      const type = formatEl.value;
-      c.toBlob(blob => {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `TPL-S3-${it.name}.${type === 'image/png' ? 'png' : 'jpg'}`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        resolve();
-      }, type, 0.92);
-    });
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    render(c, it);
+    const type = formatEl.value;
+    return new Promise(resolve => c.toBlob(resolve, type, 0.92))
+      .then(blob => saveBlob(blob, `TPL-S3-${it.name}.${type === 'image/png' ? 'png' : 'jpg'}`));
   }
 
   downloadBtn.onclick = () => exportItem(items[current]);
