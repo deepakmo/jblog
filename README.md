@@ -118,3 +118,8 @@ nowej gałęzi:
 The default template is `template-maker/overlay@2x.png` (3840×2160), exported
 at 2× from the Figma frame "Slide 16:9 - 1". The header logo is
 `template-maker/logo.png`.
+
+Live at https://tplphotobooth.netlify.app (Netlify project `tplphotobooth`).
+It is a manual deploy of the `template-maker/` folder, with no build step
+(see `template-maker/netlify.toml`). To redeploy, run
+`netlify deploy --prod --dir template-maker` with the Netlify CLI.
