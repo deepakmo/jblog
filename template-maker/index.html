@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Techies Premier League S3 – Photo Template</title>
-<meta name="claude:search" content="A photo template maker for the Techies Premier League Season 3 frame. Add photos, drag and zoom each one behind the league and sponsor logo overlay, then download the finished 1920x1080 image as JPG or PNG. Works like a photo frame or poster generator.">
+<title>TPL Photobooth</title>
+<meta name="claude:search" content="TPL Photobooth puts photos into the Techies Premier League Season 3 frame. Add photos, drag and zoom them behind the league and sponsor overlay, adjust brightness, contrast, saturation, warmth and sharpness, swap in your own template, and download high-resolution JPG or PNG files. A photo frame and poster maker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,500;0,600;1,800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #141118;
@@ -12,264 +15,516 @@
     --line: #342b40;
     --text: #f2eef7;
     --muted: #a89db6;
+    --brand: #4b1279;
     --accent: #8a2be2;
     --accent-hi: #a24dff;
+    --warn: #ffcf5c;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; min-width: 0; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { padding: 20px 24px 8px; max-width: 1200px; margin: 0 auto; }
-  header h1 { font-size: 20px; margin: 0 0 4px; }
-  header p { margin: 0; color: var(--muted); }
-  main { max-width: 1200px; margin: 0 auto; padding: 12px 24px 40px;
-    display: grid; grid-template-columns: 1fr 280px; gap: 20px; }
-  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+    font: 15px/1.45 Barlow, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
+
+  .top { background: var(--brand); border-bottom: 3px solid var(--accent-hi); }
+  .top-in { max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 18px; }
+  .top img { height: 64px; width: auto; display: block; }
+  .top h1 { margin: 0; font-size: clamp(28px, 4vw, 42px); line-height: 1.05; font-weight: 800; font-style: italic;
+    letter-spacing: .01em; }
+  .top p { margin: 2px 0 0; color: #e3d2f5; font-size: 15px; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 20px 24px 28px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
 
   .stage-wrap { position: relative; }
-  #stage { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 10px;
+  .stage-wrap { display: flex; justify-content: center; }
+  #stage { width: auto; height: auto; max-width: 100%; max-height: 78vh; display: block; border-radius: 10px;
     background: #1e1e1e; touch-action: none; cursor: grab; outline: 1px solid var(--line); }
   #stage.dragging { cursor: grabbing; }
   #stage.empty { cursor: pointer; }
   .drop-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     pointer-events: none; }
   .drop-hint[hidden] { display: none; }
-  .drop-hint span { background: rgba(20,17,24,.82); border: 1px dashed #8d7aa6; padding: 14px 20px;
-    border-radius: 10px; color: var(--text); text-align: center; }
+  .drop-hint span { background: rgba(20,17,24,.85); border: 1px dashed #8d7aa6; padding: 14px 20px;
+    border-radius: 10px; text-align: center; }
   .stage-wrap.dragover #stage { outline: 2px solid var(--accent-hi); }
-  .tip { color: var(--muted); font-size: 13px; margin: 8px 2px 0; }
+  .tip { color: var(--muted); font-size: 14px; margin: 8px 2px 0; }
+  .tip.warn { color: var(--warn); }
 
-  aside { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px;
-    display: flex; flex-direction: column; gap: 14px; align-self: start; }
-  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; }
-  button, .btn { font: inherit; border: 1px solid var(--line); background: #2a2333; color: var(--text);
-    padding: 9px 12px; border-radius: 8px; cursor: pointer; text-align: center; }
-  button:hover, .btn:hover { border-color: #6b5a82; }
+  aside { display: flex; flex-direction: column; gap: 14px; align-self: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .card small { color: var(--muted); font-size: 13px; }
+  button, .btn { font: inherit; font-weight: 500; border: 1px solid var(--line); background: #2a2333; color: var(--text);
+    min-height: 40px; padding: 8px 12px; border-radius: 8px; cursor: pointer; text-align: center; }
+  button:hover:not(:disabled), .btn:hover { border-color: #7a6694; }
+  button:focus-visible, .btn:focus-within, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
   button:disabled { opacity: .45; cursor: not-allowed; }
-  button.primary, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-  button.primary:hover:not(:disabled), .btn.primary:hover { background: var(--accent-hi); }
+  .primary { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff; font-weight: 600 !important; }
+  .primary:hover:not(:disabled) { background: var(--accent-hi) !important; }
   .row { display: flex; gap: 8px; }
   .row > * { flex: 1; }
-  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
-  input[type=range] { width: 100%; accent-color: var(--accent-hi); }
-  select { font: inherit; background: #2a2333; color: var(--text); border: 1px solid var(--line);
-    border-radius: 8px; padding: 8px; }
-  input[type=file] { display: none; }
+  .slider { display: grid; grid-template-columns: 82px minmax(0, 1fr) 34px; align-items: center; gap: 8px; font-size: 14px; }
+  .slider output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent-hi); height: 28px; }
+  select { font: inherit; font-size: 16px; background: #2a2333; color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px; width: 100%; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+  input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .tpl-name { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 
-  .thumbs { max-width: 1200px; margin: 0 auto; padding: 0 24px 40px; }
-  .thumbs h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
-  .thumb-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .thumbs { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; }
+  .thumbs h2 { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
+  .thumb-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
   .thumb { position: relative; border-radius: 8px; overflow: hidden; border: 2px solid transparent;
     cursor: pointer; background: #1e1e1e; }
   .thumb.active { border-color: var(--accent-hi); }
-  .thumb canvas { width: 100%; display: block; aspect-ratio: 16/9; }
-  .thumb .rm { position: absolute; top: 6px; right: 6px; padding: 2px 8px; font-size: 13px;
+  .thumb canvas { width: 100%; display: block; }
+  .thumb .rm { position: absolute; top: 6px; right: 6px; min-height: 0; padding: 2px 9px; font-size: 13px;
     background: rgba(0,0,0,.6); border-color: transparent; }
+  .busy { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #2a2333;
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-size: 14px; }
+  .busy[hidden] { display: none; }
 </style>
 </head>
 <body>
-<header>
-  <h1>Techies Premier League · Season 3 — photo template</h1>
-  <p>Add your photos, position them behind the template, and download the finished image.</p>
+<header class="top">
+  <div class="top-in">
+    <img src="logo.png" alt="Illumine Techies Premier League Season 3" width="473" height="279">
+    <div>
+      <h1>TPL Photobooth</h1>
+      <p>Put your photos in the Season 3 frame and download them in high resolution.</p>
+    </div>
+  </div>
 </header>
 
 <main>
   <div>
     <div class="stage-wrap" id="stageWrap">
-      <canvas id="stage" class="empty" width="1920" height="1080" aria-label="Template preview"></canvas>
+      <canvas id="stage" class="empty" width="1920" height="1080" aria-label="Photo preview with template"></canvas>
       <div class="drop-hint" id="dropHint"><span>Click, drop or paste photos here</span></div>
     </div>
-    <p class="tip" id="tip">Drag the photo to move it · scroll or pinch to zoom · double-click to reset</p>
+    <p class="tip" id="tip">Drag the photo to move it · scroll or pinch to zoom · double-click to fill the frame</p>
   </div>
 
   <aside>
-    <h2>Photos</h2>
-    <label class="btn primary" for="fileInput">Add photos…</label>
-    <input id="fileInput" type="file" accept="image/*" multiple>
+    <section class="card">
+      <h2>Photos</h2>
+      <label class="btn primary" for="fileInput">Add photos…</label>
+      <input id="fileInput" type="file" accept="image/*" multiple>
+      <label class="slider"><span>Zoom</span><input id="zoom" type="range" min="1" max="4" step="0.01" value="1" disabled><output id="zoomOut">1.0×</output></label>
+      <div class="row">
+        <button id="fitCover" disabled>Fill frame</button>
+        <button id="fitContain" disabled>Show whole</button>
+      </div>
+    </section>
 
-    <h2>Adjust</h2>
-    <label class="field">Zoom <input id="zoom" type="range" min="1" max="4" step="0.01" value="1" disabled></label>
-    <div class="row">
-      <button id="fitCover" disabled>Fill frame</button>
-      <button id="fitContain" disabled>Show whole</button>
-    </div>
+    <section class="card">
+      <h2>Adjust colours</h2>
+      <div id="adjust"></div>
+      <div class="row">
+        <button id="autoBtn" disabled>Auto enhance</button>
+        <button id="resetAdj" disabled>Reset</button>
+      </div>
+      <button id="applyAll" disabled>Apply to all photos</button>
+    </section>
 
-    <h2>Download</h2>
-    <label class="field">Format
-      <select id="format">
-        <option value="image/jpeg">JPG (smaller file)</option>
-        <option value="image/png">PNG (best quality)</option>
-      </select>
-    </label>
-    <button id="download" class="primary" disabled>Download this image</button>
-    <button id="downloadAll" disabled>Download all</button>
+    <section class="card">
+      <h2>Template</h2>
+      <div class="tpl-name" id="tplName">Default · TPL Season 3</div>
+      <label class="btn" for="tplInput">Upload new template…</label>
+      <input id="tplInput" type="file" accept="image/png,image/webp,image/svg+xml,image/*">
+      <button id="tplReset" hidden>Use default template</button>
+      <small>Use a PNG with a transparent area where the photo should show.</small>
+    </section>
+
+    <section class="card">
+      <h2>Download</h2>
+      <label class="field">Size
+        <select id="size">
+          <option value="3840">Ultra HD</option>
+          <option value="1920">Full HD</option>
+        </select>
+      </label>
+      <label class="field">Format
+        <select id="format">
+          <option value="image/jpeg">JPG · best for sharing</option>
+          <option value="image/png">PNG · lossless</option>
+        </select>
+      </label>
+      <button id="download" class="primary" disabled>Download this photo</button>
+      <button id="downloadAll" disabled>Download all (.zip)</button>
+    </section>
   </aside>
 </main>
 
 <section class="thumbs" id="thumbsSection" hidden>
-  <h2>Your images</h2>
+  <h2>Your photos</h2>
   <div class="thumb-list" id="thumbList"></div>
 </section>
 
+<div class="busy" id="busy" hidden>Working…</div>
+
 <script>
-(() => {
-  const W = 1920, H = 1080;
-  const overlay = new Image();
-  overlay.src = 'overlay.png';
+{
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), stageWrap = $('stageWrap'), dropHint = $('dropHint'), tipEl = $('tip');
+  const zoomEl = $('zoom'), zoomOut = $('zoomOut');
+  const sizeEl = $('size'), formatEl = $('format');
+  const busyEl = $('busy');
+  const DEFAULT_TIP = tipEl.textContent;
 
-  const stage = document.getElementById('stage');
-  const ctx = stage.getContext('2d');
-  const stageWrap = document.getElementById('stageWrap');
-  const dropHint = document.getElementById('dropHint');
-  const fileInput = document.getElementById('fileInput');
-  const zoomEl = document.getElementById('zoom');
-  const fitCoverBtn = document.getElementById('fitCover');
-  const fitContainBtn = document.getElementById('fitContain');
-  const formatEl = document.getElementById('format');
-  const downloadBtn = document.getElementById('download');
-  const downloadAllBtn = document.getElementById('downloadAll');
-  const thumbsSection = document.getElementById('thumbsSection');
-  const thumbList = document.getElementById('thumbList');
-  const tipEl = document.getElementById('tip');
+  const DEFAULT_TEMPLATE = 'overlay@2x.png';
+  const FULL_CAP = 4096;   // longest side of the processed working copy
+  const PREVIEW_CAP = 1280;
 
-  /** @type {{img: HTMLImageElement, name: string, base: number, zoom: number, cx: number, cy: number, thumb: HTMLCanvasElement, el: HTMLElement}[]} */
+  const ADJ = [
+    ['brightness', 'Brightness', -100, 100],
+    ['contrast', 'Contrast', -100, 100],
+    ['saturation', 'Saturation', -100, 100],
+    ['warmth', 'Warmth', -100, 100],
+    ['sharpness', 'Sharpness', 0, 100],
+  ];
+  const zeroAdj = () => Object.fromEntries(ADJ.map(([k]) => [k, 0]));
+  const isZero = adj => ADJ.every(([k]) => !adj[k]);
+
+  $('adjust').innerHTML = ADJ.map(([k, label, min, max]) =>
+    `<label class="slider"><span>${label}</span><input type="range" id="adj-${k}" data-k="${k}" min="${min}" max="${max}" step="1" value="0" disabled><output id="out-${k}">0</output></label>`
+  ).join('');
+
+  // ---------- state ----------
+  let tpl = null;            // { img, w, h, custom, name }
   const items = [];
   let current = -1;
+  let W = 3840, H = 2160;    // template's natural size = canvas design units
 
-  // ---------- geometry ----------
-  // base = scale at which the image covers the frame; zoom multiplies it.
-  // cx, cy = image-space point shown at the centre of the frame.
-  const coverScale = img => Math.max(W / img.naturalWidth, H / img.naturalHeight);
-  const containScale = img => Math.min(W / img.naturalWidth, H / img.naturalHeight);
+  const tip = (msg, warn) => { tipEl.textContent = msg || DEFAULT_TIP; tipEl.classList.toggle('warn', !!warn); };
+  const busy = on => { busyEl.hidden = !on; };
 
-  function clampPan(it) {
-    const s = it.base * it.zoom;
-    const iw = it.img.naturalWidth, ih = it.img.naturalHeight;
-    const halfW = W / 2 / s, halfH = H / 2 / s;
-    // If image larger than frame in an axis, keep frame inside image; else centre it.
-    it.cx = iw / 2 >= halfW ? Math.min(Math.max(it.cx, halfW), iw - halfW) : iw / 2;
-    it.cy = ih / 2 >= halfH ? Math.min(Math.max(it.cy, halfH), ih - halfH) : ih / 2;
+  // ---------- image processing ----------
+  function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+  function scaledCopy(img, iw, ih, cap) {
+    const r = Math.min(1, cap / Math.max(iw, ih));
+    let src = img, sw = iw, sh = ih;
+    const tw = Math.max(1, Math.round(iw * r)), th = Math.max(1, Math.round(ih * r));
+    // halve in steps for a clean downscale of large photos
+    while (sw / 2 >= tw * 1.01) {
+      const c = canvasOf(Math.round(sw / 2), Math.round(sh / 2));
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+      g.drawImage(src, 0, 0, c.width, c.height);
+      src = c; sw = c.width; sh = c.height;
+    }
+    const c = canvasOf(tw, th);
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+    g.drawImage(src, 0, 0, tw, th);
+    return c;
   }
 
-  function render(c, it) {
+  function applyAdj(src, adj) {
+    if (isZero(adj)) return src;
+    const w = src.width, h = src.height;
+    const out = canvasOf(w, h);
+    const g = out.getContext('2d', { willReadFrequently: true });
+    g.drawImage(src, 0, 0);
+    const im = g.getImageData(0, 0, w, h), d = im.data;
+
+    const B = adj.brightness * 1.28;
+    const C = 1 + adj.contrast / 100;
+    const Wm = adj.warmth * 0.35;
+    const lut = shift => {
+      const t = new Uint8ClampedArray(256);
+      for (let v = 0; v < 256; v++) t[v] = (v + B + shift - 128) * C + 128;
+      return t;
+    };
+    const lr = lut(Wm), lg = lut(Wm * 0.15), lb = lut(-Wm);
+    const S = 1 + adj.saturation / 100;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = lr[d[i]], gg = lg[d[i + 1]], b = lb[d[i + 2]];
+      if (S !== 1) {
+        const L = 0.299 * r + 0.587 * gg + 0.114 * b;
+        r = L + (r - L) * S; gg = L + (gg - L) * S; b = L + (b - L) * S;
+      }
+      d[i] = r; d[i + 1] = gg; d[i + 2] = b;
+    }
+
+    if (adj.sharpness > 0) sharpen(d, w, h, adj.sharpness / 100 * 1.4);
+    g.putImageData(im, 0, 0);
+    return out;
+  }
+
+  // Unsharp mask with a separable 3x3 box blur.
+  function sharpen(d, w, h, amount) {
+    const n = w * h, tmp = new Float32Array(n), blur = new Float32Array(n);
+    for (let ch = 0; ch < 3; ch++) {
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+          const l = x > 0 ? x - 1 : x, r = x < w - 1 ? x + 1 : x;
+          tmp[row + x] = (d[(row + l) * 4 + ch] + d[(row + x) * 4 + ch] + d[(row + r) * 4 + ch]) / 3;
+        }
+      }
+      for (let y = 0; y < h; y++) {
+        const u = (y > 0 ? y - 1 : y) * w, m = y * w, dn = (y < h - 1 ? y + 1 : y) * w;
+        for (let x = 0; x < w; x++) blur[m + x] = (tmp[u + x] + tmp[m + x] + tmp[dn + x]) / 3;
+      }
+      for (let p = 0; p < n; p++) {
+        const v = d[p * 4 + ch];
+        d[p * 4 + ch] = v + amount * (v - blur[p]);
+      }
+    }
+  }
+
+  // Preview copy is reprocessed on every slider move; the full copy waits until the slider rests.
+  let fullTimer = 0;
+  function reprocess(it, { full = true } = {}) {
+    it.procPrev = applyAdj(it.basePrev, it.adj);
+    it.procFull = null;
+    clearTimeout(fullTimer);
+    if (full) fullTimer = setTimeout(() => { ensureFull(it); if (items[current] === it) draw(); }, 250);
+  }
+  function ensureFull(it) {
+    if (it.procFull) return it.procFull;
+    if (isZero(it.adj)) return (it.procFull = it.src);
+    it.procFull = applyAdj(scaledCopy(it.src, it.iw, it.ih, FULL_CAP), it.adj);
+    return it.procFull;
+  }
+  const displaySrc = it => it.procFull || it.procPrev;
+
+  // ---------- geometry ----------
+  // Pan state: (cx, cy) is the photo point at the frame centre, in the photo's own pixels.
+  // zoom is relative to "cover" (1 = photo just fills the frame).
+  const coverScale = it => Math.max(W / it.iw, H / it.ih);
+  const containScale = it => Math.min(W / it.iw, H / it.ih);
+  const minZoom = it => Math.min(1, containScale(it) / coverScale(it));
+
+  function clampPan(it) {
+    it.zoom = Math.min(4, Math.max(minZoom(it), it.zoom));
+    const s = coverScale(it) * it.zoom;
+    const halfW = W / 2 / s, halfH = H / 2 / s;
+    it.cx = it.iw / 2 >= halfW ? Math.min(Math.max(it.cx, halfW), it.iw - halfW) : it.iw / 2;
+    it.cy = it.ih / 2 >= halfH ? Math.min(Math.max(it.cy, halfH), it.ih - halfH) : it.ih / 2;
+  }
+
+  function render(c, it, src) {
     const g = c.getContext('2d');
     g.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
+    g.imageSmoothingQuality = 'high';
     g.fillStyle = '#1e1e1e';
     g.fillRect(0, 0, W, H);
     if (it) {
-      const s = it.base * it.zoom;
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(it.img, W / 2 - it.cx * s, H / 2 - it.cy * s, it.img.naturalWidth * s, it.img.naturalHeight * s);
+      const s = coverScale(it) * it.zoom;
+      g.drawImage(src || displaySrc(it), W / 2 - it.cx * s, H / 2 - it.cy * s, it.iw * s, it.ih * s);
     }
-    if (overlay.complete && overlay.naturalWidth) g.drawImage(overlay, 0, 0, W, H);
+    if (tpl) g.drawImage(tpl.img, 0, 0, W, H);
   }
 
+  function sizeStage() {
+    const pw = Math.min(W, 1920);
+    stage.width = pw;
+    stage.height = Math.round(pw * H / W);
+    items.forEach(it => { it.thumb.width = 340; it.thumb.height = Math.round(340 * H / W); });
+  }
+
+  let raf = 0;
   function draw() {
-    const it = items[current];
-    render(stage, it);
-    if (it) render(it.thumb, it);
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const it = items[current];
+      render(stage, it);
+      if (it) render(it.thumb, it, it.procPrev);
+    });
   }
+  const drawThumb = it => render(it.thumb, it, it.procPrev);
 
-  overlay.onload = () => { draw(); items.forEach(it => render(it.thumb, it)); };
-
-  // ---------- ui state ----------
+  // ---------- UI sync ----------
   function sync() {
-    const has = current >= 0;
+    const it = items[current], has = !!it;
     stage.classList.toggle('empty', !has);
     dropHint.hidden = has;
-    [zoomEl, fitCoverBtn, fitContainBtn, downloadBtn].forEach(e => e.disabled = !has);
-    downloadAllBtn.disabled = items.length < 2;
-    thumbsSection.hidden = items.length < 2;
+    ['zoom', 'fitCover', 'fitContain', 'download', 'autoBtn', 'resetAdj'].forEach(id => $(id).disabled = !has);
+    ADJ.forEach(([k]) => $('adj-' + k).disabled = !has);
+    $('applyAll').disabled = items.length < 2;
+    $('downloadAll').disabled = items.length < 2;
+    $('thumbsSection').hidden = items.length < 2;
     if (has) {
-      const it = items[current];
-      zoomEl.min = Math.min(1, containScale(it.img) / it.base).toFixed(3);
+      zoomEl.min = minZoom(it).toFixed(3);
       zoomEl.value = it.zoom;
+      zoomOut.textContent = it.zoom.toFixed(1) + '×';
+      ADJ.forEach(([k]) => { $('adj-' + k).value = it.adj[k]; $('out-' + k).textContent = it.adj[k]; });
     }
-    items.forEach((it, i) => it.el.classList.toggle('active', i === current));
+    items.forEach((x, i) => x.el.classList.toggle('active', i === current));
     draw();
   }
 
-  function select(i) { current = i; sync(); }
+  function select(i) {
+    const prev = items[current];
+    if (prev && prev !== items[i] && prev.procFull !== prev.src) prev.procFull = null; // free memory
+    current = i;
+    if (items[i]) ensureFull(items[i]);
+    sync();
+  }
 
-  // ---------- loading ----------
+  // ---------- template ----------
+  function loadImage(url) {
+    return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  }
+
+  function hasTransparency(img) {
+    const c = canvasOf(96, 54), g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 96, 54);
+    const d = g.getImageData(0, 0, 96, 54).data;
+    let clear = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 200) clear++;
+    return clear / (d.length / 4) > 0.02;
+  }
+
+  async function setTemplate(img, { custom, name }) {
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    if (!iw || !ih) throw new Error('empty');
+    tpl = { img, w: iw, h: ih, custom, name };
+    W = iw; H = ih;
+    sizeStage();
+    updateSizeOptions();
+    items.forEach(it => { clampPan(it); drawThumb(it); });
+    $('tplName').textContent = custom ? `Custom · ${name} (${iw} × ${ih})` : 'Default · TPL Season 3';
+    $('tplReset').hidden = !custom;
+    if (custom && !hasTransparency(img)) tip('This template has no transparent area, so photos behind it will be hidden. Export it as a PNG with the photo area left empty.', true);
+    else tip();
+    sync();
+  }
+
+  function updateSizeOptions() {
+    const label = long => {
+      const w = W >= H ? long : Math.round(long * W / H), h = W >= H ? Math.round(long * H / W) : long;
+      return `${w} × ${h}`;
+    };
+    sizeEl.options[0].textContent = 'Ultra HD · ' + label(3840);
+    sizeEl.options[1].textContent = 'Full HD · ' + label(1920);
+  }
+
+  // Remember a custom template in this browser (IndexedDB), when available.
+  const DB = { name: 'tpl-photobooth', store: 'kv' };
+  function idb() {
+    return new Promise((res, rej) => {
+      try {
+        const r = indexedDB.open(DB.name, 1);
+        r.onupgradeneeded = () => r.result.createObjectStore(DB.store);
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      } catch (e) { rej(e); }
+    });
+  }
+  async function kv(op, key, val) {
+    try {
+      const db = await idb();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction(DB.store, op === 'get' ? 'readonly' : 'readwrite');
+        const st = tx.objectStore(DB.store);
+        const r = op === 'get' ? st.get(key) : op === 'put' ? st.put(val, key) : st.delete(key);
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    } catch { return undefined; }
+  }
+
+  async function useCustomTemplate(blob, name, save) {
+    try {
+      const img = await loadImage(URL.createObjectURL(blob));
+      await setTemplate(img, { custom: true, name });
+      if (save) kv('put', 'template', { blob, name });
+    } catch { tip('Could not read that template. Try a PNG file.', true); }
+  }
+
+  $('tplInput').onchange = e => {
+    const f = e.target.files[0];
+    if (f) useCustomTemplate(f, f.name, true);
+    e.target.value = '';
+  };
+  $('tplReset').onclick = async () => {
+    kv('delete', 'template');
+    await setTemplate(await loadImage(DEFAULT_TEMPLATE), { custom: false });
+  };
+
+  (async () => {
+    const saved = await kv('get', 'template');
+    if (saved?.blob) await useCustomTemplate(saved.blob, saved.name, false);
+    if (!tpl) {
+      try { await setTemplate(await loadImage(DEFAULT_TEMPLATE), { custom: false }); }
+      catch { tip('The default template could not be loaded.', true); }
+    }
+  })();
+
+  // ---------- photos ----------
   function addFiles(files) {
-    const imgs = [...files].filter(f => f.type.startsWith('image/'));
+    const imgs = [...files].filter(f => f && f.type.startsWith('image/'));
     if (!imgs.length) return;
-    let first = items.length;
+    let selected = false;
     imgs.forEach(file => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        const it = { img, name: file.name.replace(/\.[^.]+$/, '') || 'photo', base: coverScale(img), zoom: 1,
-          cx: img.naturalWidth / 2, cy: img.naturalHeight / 2 };
-        it.thumb = document.createElement('canvas');
-        it.thumb.width = 384; it.thumb.height = 216;
+      loadImage(URL.createObjectURL(file)).then(img => {
+        const it = { src: img, iw: img.naturalWidth, ih: img.naturalHeight,
+          name: file.name.replace(/\.[^.]+$/, '') || 'photo', zoom: 1,
+          cx: img.naturalWidth / 2, cy: img.naturalHeight / 2, adj: zeroAdj() };
+        it.basePrev = scaledCopy(img, it.iw, it.ih, PREVIEW_CAP);
+        it.procPrev = it.basePrev;
+        it.procFull = null;
+        it.thumb = canvasOf(340, Math.round(340 * H / W));
         const el = document.createElement('div');
         el.className = 'thumb';
         el.appendChild(it.thumb);
         const rm = document.createElement('button');
-        rm.className = 'rm'; rm.textContent = '✕'; rm.title = 'Remove';
+        rm.className = 'rm'; rm.textContent = '✕'; rm.title = 'Remove photo'; rm.setAttribute('aria-label', 'Remove photo');
         rm.onclick = e => { e.stopPropagation(); remove(items.indexOf(it)); };
         el.appendChild(rm);
         el.onclick = () => select(items.indexOf(it));
         it.el = el;
-        thumbList.appendChild(el);
+        $('thumbList').appendChild(el);
         items.push(it);
-        render(it.thumb, it);
-        if (current < 0 || items.length - 1 === first) select(items.length - 1);
-        else sync();
-      };
-      img.onerror = () => { tipEl.textContent = 'Could not read "' + file.name + '". Try a JPG or PNG.'; };
-      img.src = url;
+        drawThumb(it);
+        if (!selected) { selected = true; select(items.length - 1); } else sync();
+      }).catch(() => tip(`Could not read "${file.name}". Try a JPG or PNG.`, true));
     });
   }
 
   function remove(i) {
     const [it] = items.splice(i, 1);
     it.el.remove();
-    URL.revokeObjectURL(it.img.src);
+    URL.revokeObjectURL(it.src.src);
     if (current >= items.length) current = items.length - 1;
     else if (i < current) current--;
+    if (items[current]) ensureFull(items[current]);
     sync();
   }
 
-  fileInput.onchange = () => { addFiles(fileInput.files); fileInput.value = ''; };
-  stage.addEventListener('click', () => { if (current < 0) fileInput.click(); });
-
-  ['dragenter', 'dragover'].forEach(ev => stageWrap.addEventListener(ev, e => {
-    e.preventDefault(); stageWrap.classList.add('dragover');
-  }));
-  ['dragleave', 'drop'].forEach(ev => stageWrap.addEventListener(ev, e => {
-    e.preventDefault(); stageWrap.classList.remove('dragover');
-  }));
+  $('fileInput').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+  stage.addEventListener('click', () => { if (current < 0) $('fileInput').click(); });
+  ['dragenter', 'dragover'].forEach(ev => stageWrap.addEventListener(ev, e => { e.preventDefault(); stageWrap.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach(ev => stageWrap.addEventListener(ev, e => { e.preventDefault(); stageWrap.classList.remove('dragover'); }));
   stageWrap.addEventListener('drop', e => addFiles(e.dataTransfer.files));
   document.addEventListener('paste', e => {
-    const files = [...(e.clipboardData?.items || [])].filter(x => x.kind === 'file').map(x => x.getAsFile());
-    addFiles(files);
+    addFiles([...(e.clipboardData?.items || [])].filter(x => x.kind === 'file').map(x => x.getAsFile()));
   });
 
   // ---------- pan & zoom ----------
   const pointers = new Map();
-  let pinchStart = null;
-
-  function toCanvas(e) {
+  let pinch = null;
+  const toCanvas = e => {
     const r = stage.getBoundingClientRect();
     return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
-  }
-
-  function zoomAt(it, newZoom, px, py) {
-    const minZ = parseFloat(zoomEl.min), maxZ = parseFloat(zoomEl.max);
-    newZoom = Math.min(maxZ, Math.max(minZ, newZoom));
-    const s0 = it.base * it.zoom, s1 = it.base * newZoom;
-    // keep image point under (px,py) fixed
+  };
+  function zoomAt(it, z, px, py) {
+    const s0 = coverScale(it) * it.zoom;
     const ix = it.cx + (px - W / 2) / s0, iy = it.cy + (py - H / 2) / s0;
-    it.zoom = newZoom;
+    it.zoom = Math.min(4, Math.max(minZoom(it), z));
+    const s1 = coverScale(it) * it.zoom;
     it.cx = ix - (px - W / 2) / s1;
     it.cy = iy - (py - H / 2) / s1;
     clampPan(it);
     zoomEl.value = it.zoom;
+    zoomOut.textContent = it.zoom.toFixed(1) + '×';
     draw();
   }
-
   stage.addEventListener('pointerdown', e => {
     if (current < 0) return;
     stage.setPointerCapture(e.pointerId);
@@ -277,55 +532,92 @@
     stage.classList.add('dragging');
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
-      pinchStart = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: items[current].zoom };
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: items[current].zoom };
     }
   });
   stage.addEventListener('pointermove', e => {
     if (!pointers.has(e.pointerId) || current < 0) return;
-    const it = items[current];
-    const prev = pointers.get(e.pointerId), p = toCanvas(e);
+    const it = items[current], prev = pointers.get(e.pointerId), p = toCanvas(e);
     pointers.set(e.pointerId, p);
     if (pointers.size === 1) {
-      const s = it.base * it.zoom;
-      it.cx -= (p.x - prev.x) / s;
-      it.cy -= (p.y - prev.y) / s;
-      clampPan(it);
-      draw();
-    } else if (pointers.size === 2 && pinchStart) {
+      const s = coverScale(it) * it.zoom;
+      it.cx -= (p.x - prev.x) / s; it.cy -= (p.y - prev.y) / s;
+      clampPan(it); draw();
+    } else if (pointers.size === 2 && pinch) {
       const [a, b] = [...pointers.values()];
-      const d = Math.hypot(a.x - b.x, a.y - b.y);
-      zoomAt(it, pinchStart.zoom * d / pinchStart.d, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      zoomAt(it, pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2);
     }
   });
   const endPointer = e => {
     pointers.delete(e.pointerId);
-    if (pointers.size < 2) pinchStart = null;
+    if (pointers.size < 2) pinch = null;
     if (!pointers.size) stage.classList.remove('dragging');
   };
   stage.addEventListener('pointerup', endPointer);
   stage.addEventListener('pointercancel', endPointer);
-
   stage.addEventListener('wheel', e => {
     if (current < 0) return;
     e.preventDefault();
     const p = toCanvas(e);
     zoomAt(items[current], items[current].zoom * Math.exp(-e.deltaY * 0.0015), p.x, p.y);
   }, { passive: false });
-
   stage.addEventListener('dblclick', () => { if (current >= 0) fit('cover'); });
-
   zoomEl.oninput = () => zoomAt(items[current], parseFloat(zoomEl.value), W / 2, H / 2);
 
   function fit(mode) {
     const it = items[current];
-    it.zoom = mode === 'cover' ? 1 : containScale(it.img) / it.base;
-    it.cx = it.img.naturalWidth / 2;
-    it.cy = it.img.naturalHeight / 2;
-    clampPan(it);
-    sync();
+    it.zoom = mode === 'cover' ? 1 : minZoom(it);
+    it.cx = it.iw / 2; it.cy = it.ih / 2;
+    clampPan(it); sync();
   }
-  fitCoverBtn.onclick = () => fit('cover');
-  fitContainBtn.onclick = () => fit('contain');
+  $('fitCover').onclick = () => fit('cover');
+  $('fitContain').onclick = () => fit('contain');
+
+  // ---------- adjustments ----------
+  $('adjust').addEventListener('input', e => {
+    const k = e.target.dataset.k, it = items[current];
+    if (!k || !it) return;
+    it.adj[k] = parseInt(e.target.value, 10);
+    $('out-' + k).textContent = it.adj[k];
+    reprocess(it);
+    draw();
+  });
+
+  function setAdj(it, adj) {
+    it.adj = { ...adj };
+    reprocess(it, { full: it === items[current] });
+    drawThumb(it);
+  }
+
+  $('resetAdj').onclick = () => { setAdj(items[current], zeroAdj()); sync(); };
+
+  // Stretch levels to the 0.5–99.5 % luminance range, add a little colour and crispness.
+  $('autoBtn').onclick = () => {
+    const it = items[current];
+    const c = it.basePrev, g = c.getContext('2d', { willReadFrequently: true });
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < d.length; i += 4) hist[Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2])]++;
+    const total = d.length / 4;
+    const pct = q => { let acc = 0; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= total * q) return v; } return 255; };
+    const lo = pct(0.005), hi = pct(0.995);
+    const C = Math.min(1.6, Math.max(1, 245 / Math.max(1, hi - lo)));
+    const mid = (lo + hi) / 2;
+    setAdj(it, {
+      brightness: Math.round(Math.max(-40, Math.min(40, (128 - mid) / 1.28))),
+      contrast: Math.round((C - 1) * 100),
+      saturation: 12,
+      warmth: it.adj.warmth,
+      sharpness: 30,
+    });
+    sync();
+  };
+
+  $('applyAll').onclick = () => {
+    const adj = items[current].adj;
+    busy(true);
+    setTimeout(() => { items.forEach(it => { if (it !== items[current]) setAdj(it, adj); }); busy(false); }, 30);
+  };
 
   // ---------- export ----------
   // Inside a Claude artifact, files are saved through the "downloads" capability;
@@ -336,39 +628,76 @@
     const d = await hostDownloads;
     if (d) {
       try { await d.save({ filename, data: blob }); }
-      catch (err) { if (err?.code !== 'declined') console.warn('Save failed', err); }
+      catch (err) { if (err?.code !== 'declined') tip('The file could not be saved here (' + (err?.code || 'error') + ').', true); }
       return;
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
-  function exportItem(it) {
-    const c = document.createElement('canvas');
-    c.width = W; c.height = H;
-    render(c, it);
-    const type = formatEl.value;
-    return new Promise(resolve => c.toBlob(resolve, type, 0.92))
-      .then(blob => saveBlob(blob, `TPL-S3-${it.name}.${type === 'image/png' ? 'png' : 'jpg'}`));
+  const ext = () => formatEl.value === 'image/png' ? 'png' : 'jpg';
+
+  function renderOutput(it) {
+    const long = parseInt(sizeEl.value, 10);
+    const ow = W >= H ? long : Math.round(long * W / H), oh = W >= H ? Math.round(long * H / W) : long;
+    const c = canvasOf(ow, oh);
+    render(c, it, ensureFull(it));
+    if (it !== items[current] && it.procFull !== it.src) it.procFull = null;
+    return new Promise(res => c.toBlob(res, formatEl.value, 0.95));
   }
 
-  downloadBtn.onclick = () => exportItem(items[current]);
-  downloadAllBtn.onclick = async () => {
-    downloadAllBtn.disabled = true;
-    for (const it of items) {
-      await exportItem(it);
-      await new Promise(r => setTimeout(r, 350)); // browsers throttle rapid downloads
-    }
-    downloadAllBtn.disabled = false;
+  $('download').onclick = async () => {
+    const it = items[current];
+    busy(true);
+    try { await saveBlob(await renderOutput(it), `TPL-S3-${it.name}.${ext()}`); } finally { busy(false); }
   };
 
+  $('downloadAll').onclick = async () => {
+    busy(true);
+    try {
+      const files = [], used = new Set();
+      for (const it of items) {
+        let n = `TPL-S3-${it.name}`, k = 2;
+        while (used.has(n)) n = `TPL-S3-${it.name}-${k++}`;
+        used.add(n);
+        files.push({ name: `${n}.${ext()}`, data: new Uint8Array(await (await renderOutput(it)).arrayBuffer()) });
+      }
+      await saveBlob(zip(files), 'TPL-S3-photos.zip');
+    } finally { busy(false); }
+  };
+
+  // Minimal ZIP writer (stored, no compression: photos are already compressed).
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], central = [];
+    let off = 0;
+    for (const f of files) {
+      const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+      h.setUint32(14, crc, true); h.setUint32(18, size, true); h.setUint32(22, size, true);
+      h.setUint16(26, name.length, true);
+      parts.push(h, name, f.data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true);
+      c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      central.push(c, name);
+      off += 30 + name.length + size;
+    }
+    const cdSize = central.reduce((s, p) => s + p.byteLength, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+    return new Blob([...parts, ...central, end], { type: 'application/zip' });
+  }
+
   sync();
-})();
+}
 </script>
 </body>
 </html>

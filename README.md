@@ -102,10 +102,19 @@ nowej gałęzi:
     git diff master..technomancy/master
 
 
-## Template maker (Techies Premier League S3)
+## TPL Photobooth (Techies Premier League S3)
 
 `template-maker/` is a standalone page: open `template-maker/index.html`
-(served from any static host, or `python3 -m http.server`), add photos,
-drag/zoom them behind the template, and download 1920×1080 JPG or PNG.
-The template layer is `template-maker/overlay.png`, exported from the
-Figma frame "Slide 16:9 - 1".
+(from any static host, or `python3 -m http.server`).
+
+- Add photos, then drag or zoom each one behind the template.
+- Adjust brightness, contrast, saturation, warmth and sharpness, or use
+  "Auto enhance". "Apply to all photos" copies the settings to every photo.
+- Upload your own template: a PNG with a transparent photo area. The browser
+  remembers it, and "Use default template" switches back.
+- Download as Ultra HD (3840 px) or Full HD (1920 px), JPG or PNG, one photo
+  at a time or all of them as a .zip.
+
+The default template is `template-maker/overlay@2x.png` (3840×2160), exported
+at 2× from the Figma frame "Slide 16:9 - 1". The header logo is
+`template-maker/logo.png`.
