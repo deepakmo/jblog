@@ -108,6 +108,10 @@ nowej gałęzi:
 (from any static host, or `python3 -m http.server`).
 
 - Add photos, then drag or zoom each one behind the template.
+- Every photo appears in a strip under the preview. Step through them with
+  ‹ › or the arrow keys, or open "View larger" to see the finished image.
+  Use the checkboxes to download, apply settings to, or remove just the
+  selected photos.
 - Adjust brightness, contrast, saturation, warmth and sharpness, or use
   "Auto enhance". "Apply to all photos" copies the settings to every photo.
 - Upload your own template: a PNG with a transparent photo area. The browser
