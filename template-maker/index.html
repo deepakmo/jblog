@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Techies Premier League S3 – Photo Template</title>
+<style>
+  :root {
+    --bg: #141118;
+    --panel: #1f1a26;
+    --line: #342b40;
+    --text: #f2eef7;
+    --muted: #a89db6;
+    --accent: #8a2be2;
+    --accent-hi: #a24dff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 24px 8px; max-width: 1200px; margin: 0 auto; }
+  header h1 { font-size: 20px; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--muted); }
+  main { max-width: 1200px; margin: 0 auto; padding: 12px 24px 40px;
+    display: grid; grid-template-columns: 1fr 280px; gap: 20px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+
+  .stage-wrap { position: relative; }
+  #stage { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 10px;
+    background: #1e1e1e; touch-action: none; cursor: grab; outline: 1px solid var(--line); }
+  #stage.dragging { cursor: grabbing; }
+  #stage.empty { cursor: pointer; }
+  .drop-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    pointer-events: none; }
+  .drop-hint[hidden] { display: none; }
+  .drop-hint span { background: rgba(20,17,24,.82); border: 1px dashed #8d7aa6; padding: 14px 20px;
+    border-radius: 10px; color: var(--text); text-align: center; }
+  .stage-wrap.dragover #stage { outline: 2px solid var(--accent-hi); }
+  .tip { color: var(--muted); font-size: 13px; margin: 8px 2px 0; }
+
+  aside { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px;
+    display: flex; flex-direction: column; gap: 14px; align-self: start; }
+  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; }
+  button, .btn { font: inherit; border: 1px solid var(--line); background: #2a2333; color: var(--text);
+    padding: 9px 12px; border-radius: 8px; cursor: pointer; text-align: center; }
+  button:hover, .btn:hover { border-color: #6b5a82; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover:not(:disabled), .btn.primary:hover { background: var(--accent-hi); }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+  input[type=range] { width: 100%; accent-color: var(--accent-hi); }
+  select { font: inherit; background: #2a2333; color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px; }
+  input[type=file] { display: none; }
+
+  .thumbs { max-width: 1200px; margin: 0 auto; padding: 0 24px 40px; }
+  .thumbs h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  .thumb-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .thumb { position: relative; border-radius: 8px; overflow: hidden; border: 2px solid transparent;
+    cursor: pointer; background: #1e1e1e; }
+  .thumb.active { border-color: var(--accent-hi); }
+  .thumb canvas { width: 100%; display: block; aspect-ratio: 16/9; }
+  .thumb .rm { position: absolute; top: 6px; right: 6px; padding: 2px 8px; font-size: 13px;
+    background: rgba(0,0,0,.6); border-color: transparent; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Techies Premier League · Season 3 — photo template</h1>
+  <p>Add your photos, position them behind the template, and download the finished image.</p>
+</header>
+
+<main>
+  <div>
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="stage" class="empty" width="1920" height="1080" aria-label="Template preview"></canvas>
+      <div class="drop-hint" id="dropHint"><span>Click, drop or paste photos here</span></div>
+    </div>
+    <p class="tip">Drag the photo to move it · scroll or pinch to zoom · double-click to reset</p>
+  </div>
+
+  <aside>
+    <h2>Photos</h2>
+    <label class="btn primary" for="fileInput">Add photos…</label>
+    <input id="fileInput" type="file" accept="image/*" multiple>
+
+    <h2>Adjust</h2>
+    <label class="field">Zoom <input id="zoom" type="range" min="1" max="4" step="0.01" value="1" disabled></label>
+    <div class="row">
+      <button id="fitCover" disabled>Fill frame</button>
+      <button id="fitContain" disabled>Show whole</button>
+    </div>
+
+    <h2>Download</h2>
+    <label class="field">Format
+      <select id="format">
+        <option value="image/jpeg">JPG (smaller file)</option>
+        <option value="image/png">PNG (best quality)</option>
+      </select>
+    </label>
+    <button id="download" class="primary" disabled>Download this image</button>
+    <button id="downloadAll" disabled>Download all</button>
+  </aside>
+</main>
+
+<section class="thumbs" id="thumbsSection" hidden>
+  <h2>Your images</h2>
+  <div class="thumb-list" id="thumbList"></div>
+</section>
+
+<script>
+(() => {
+  const W = 1920, H = 1080;
+  const overlay = new Image();
+  overlay.src = 'overlay.png';
+
+  const stage = document.getElementById('stage');
+  const ctx = stage.getContext('2d');
+  const stageWrap = document.getElementById('stageWrap');
+  const dropHint = document.getElementById('dropHint');
+  const fileInput = document.getElementById('fileInput');
+  const zoomEl = document.getElementById('zoom');
+  const fitCoverBtn = document.getElementById('fitCover');
+  const fitContainBtn = document.getElementById('fitContain');
+  const formatEl = document.getElementById('format');
+  const downloadBtn = document.getElementById('download');
+  const downloadAllBtn = document.getElementById('downloadAll');
+  const thumbsSection = document.getElementById('thumbsSection');
+  const thumbList = document.getElementById('thumbList');
+
+  /** @type {{img: HTMLImageElement, name: string, base: number, zoom: number, cx: number, cy: number, thumb: HTMLCanvasElement, el: HTMLElement}[]} */
+  const items = [];
+  let current = -1;
+
+  // ---------- geometry ----------
+  // base = scale at which the image covers the frame; zoom multiplies it.
+  // cx, cy = image-space point shown at the centre of the frame.
+  const coverScale = img => Math.max(W / img.naturalWidth, H / img.naturalHeight);
+  const containScale = img => Math.min(W / img.naturalWidth, H / img.naturalHeight);
+
+  function clampPan(it) {
+    const s = it.base * it.zoom;
+    const iw = it.img.naturalWidth, ih = it.img.naturalHeight;
+    const halfW = W / 2 / s, halfH = H / 2 / s;
+    // If image larger than frame in an axis, keep frame inside image; else centre it.
+    it.cx = iw / 2 >= halfW ? Math.min(Math.max(it.cx, halfW), iw - halfW) : iw / 2;
+    it.cy = ih / 2 >= halfH ? Math.min(Math.max(it.cy, halfH), ih - halfH) : ih / 2;
+  }
+
+  function render(c, it) {
+    const g = c.getContext('2d');
+    g.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
+    g.fillStyle = '#1e1e1e';
+    g.fillRect(0, 0, W, H);
+    if (it) {
+      const s = it.base * it.zoom;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(it.img, W / 2 - it.cx * s, H / 2 - it.cy * s, it.img.naturalWidth * s, it.img.naturalHeight * s);
+    }
+    if (overlay.complete && overlay.naturalWidth) g.drawImage(overlay, 0, 0, W, H);
+  }
+
+  function draw() {
+    const it = items[current];
+    render(stage, it);
+    if (it) render(it.thumb, it);
+  }
+
+  overlay.onload = () => { draw(); items.forEach(it => render(it.thumb, it)); };
+
+  // ---------- ui state ----------
+  function sync() {
+    const has = current >= 0;
+    stage.classList.toggle('empty', !has);
+    dropHint.hidden = has;
+    [zoomEl, fitCoverBtn, fitContainBtn, downloadBtn].forEach(e => e.disabled = !has);
+    downloadAllBtn.disabled = items.length < 2;
+    thumbsSection.hidden = items.length < 2;
+    if (has) {
+      const it = items[current];
+      zoomEl.min = Math.min(1, containScale(it.img) / it.base).toFixed(3);
+      zoomEl.value = it.zoom;
+    }
+    items.forEach((it, i) => it.el.classList.toggle('active', i === current));
+    draw();
+  }
+
+  function select(i) { current = i; sync(); }
+
+  // ---------- loading ----------
+  function addFiles(files) {
+    const imgs = [...files].filter(f => f.type.startsWith('image/'));
+    if (!imgs.length) return;
+    let first = items.length;
+    imgs.forEach(file => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const it = { img, name: file.name.replace(/\.[^.]+$/, '') || 'photo', base: coverScale(img), zoom: 1,
+          cx: img.naturalWidth / 2, cy: img.naturalHeight / 2 };
+        it.thumb = document.createElement('canvas');
+        it.thumb.width = 384; it.thumb.height = 216;
+        const el = document.createElement('div');
+        el.className = 'thumb';
+        el.appendChild(it.thumb);
+        const rm = document.createElement('button');
+        rm.className = 'rm'; rm.textContent = '✕'; rm.title = 'Remove';
+        rm.onclick = e => { e.stopPropagation(); remove(items.indexOf(it)); };
+        el.appendChild(rm);
+        el.onclick = () => select(items.indexOf(it));
+        it.el = el;
+        thumbList.appendChild(el);
+        items.push(it);
+        render(it.thumb, it);
+        if (current < 0 || items.length - 1 === first) select(items.length - 1);
+        else sync();
+      };
+      img.onerror = () => alert('Could not read "' + file.name + '". Try a JPG or PNG.');
+      img.src = url;
+    });
+  }
+
+  function remove(i) {
+    const [it] = items.splice(i, 1);
+    it.el.remove();
+    URL.revokeObjectURL(it.img.src);
+    if (current >= items.length) current = items.length - 1;
+    else if (i < current) current--;
+    sync();
+  }
+
+  fileInput.onchange = () => { addFiles(fileInput.files); fileInput.value = ''; };
+  stage.addEventListener('click', () => { if (current < 0) fileInput.click(); });
+
+  ['dragenter', 'dragover'].forEach(ev => stageWrap.addEventListener(ev, e => {
+    e.preventDefault(); stageWrap.classList.add('dragover');
+  }));
+  ['dragleave', 'drop'].forEach(ev => stageWrap.addEventListener(ev, e => {
+    e.preventDefault(); stageWrap.classList.remove('dragover');
+  }));
+  stageWrap.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+  document.addEventListener('paste', e => {
+    const files = [...(e.clipboardData?.items || [])].filter(x => x.kind === 'file').map(x => x.getAsFile());
+    addFiles(files);
+  });
+
+  // ---------- pan & zoom ----------
+  const pointers = new Map();
+  let pinchStart = null;
+
+  function toCanvas(e) {
+    const r = stage.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+
+  function zoomAt(it, newZoom, px, py) {
+    const minZ = parseFloat(zoomEl.min), maxZ = parseFloat(zoomEl.max);
+    newZoom = Math.min(maxZ, Math.max(minZ, newZoom));
+    const s0 = it.base * it.zoom, s1 = it.base * newZoom;
+    // keep image point under (px,py) fixed
+    const ix = it.cx + (px - W / 2) / s0, iy = it.cy + (py - H / 2) / s0;
+    it.zoom = newZoom;
+    it.cx = ix - (px - W / 2) / s1;
+    it.cy = iy - (py - H / 2) / s1;
+    clampPan(it);
+    zoomEl.value = it.zoom;
+    draw();
+  }
+
+  stage.addEventListener('pointerdown', e => {
+    if (current < 0) return;
+    stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, toCanvas(e));
+    stage.classList.add('dragging');
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchStart = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: items[current].zoom };
+    }
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId) || current < 0) return;
+    const it = items[current];
+    const prev = pointers.get(e.pointerId), p = toCanvas(e);
+    pointers.set(e.pointerId, p);
+    if (pointers.size === 1) {
+      const s = it.base * it.zoom;
+      it.cx -= (p.x - prev.x) / s;
+      it.cy -= (p.y - prev.y) / s;
+      clampPan(it);
+      draw();
+    } else if (pointers.size === 2 && pinchStart) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      zoomAt(it, pinchStart.zoom * d / pinchStart.d, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    }
+  });
+  const endPointer = e => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchStart = null;
+    if (!pointers.size) stage.classList.remove('dragging');
+  };
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+
+  stage.addEventListener('wheel', e => {
+    if (current < 0) return;
+    e.preventDefault();
+    const p = toCanvas(e);
+    zoomAt(items[current], items[current].zoom * Math.exp(-e.deltaY * 0.0015), p.x, p.y);
+  }, { passive: false });
+
+  stage.addEventListener('dblclick', () => { if (current >= 0) fit('cover'); });
+
+  zoomEl.oninput = () => zoomAt(items[current], parseFloat(zoomEl.value), W / 2, H / 2);
+
+  function fit(mode) {
+    const it = items[current];
+    it.zoom = mode === 'cover' ? 1 : containScale(it.img) / it.base;
+    it.cx = it.img.naturalWidth / 2;
+    it.cy = it.img.naturalHeight / 2;
+    clampPan(it);
+    sync();
+  }
+  fitCoverBtn.onclick = () => fit('cover');
+  fitContainBtn.onclick = () => fit('contain');
+
+  // ---------- export ----------
+  function exportItem(it) {
+    return new Promise(resolve => {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      render(c, it);
+      const type = formatEl.value;
+      c.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `TPL-S3-${it.name}.${type === 'image/png' ? 'png' : 'jpg'}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        resolve();
+      }, type, 0.92);
+    });
+  }
+
+  downloadBtn.onclick = () => exportItem(items[current]);
+  downloadAllBtn.onclick = async () => {
+    downloadAllBtn.disabled = true;
+    for (const it of items) {
+      await exportItem(it);
+      await new Promise(r => setTimeout(r, 350)); // browsers throttle rapid downloads
+    }
+    downloadAllBtn.disabled = false;
+  };
+
+  sync();
+})();
+</script>
+</body>
+</html>

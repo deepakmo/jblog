@@ -100,3 +100,12 @@ Różnice w kodzie między gałęziami można sprawdzić bez tworzenia
 nowej gałęzi:
 
     git diff master..technomancy/master
+
+
+## Template maker (Techies Premier League S3)
+
+`template-maker/` is a standalone page: open `template-maker/index.html`
+(served from any static host, or `python3 -m http.server`), add photos,
+drag/zoom them behind the template, and download 1920×1080 JPG or PNG.
+The template layer is `template-maker/overlay.png`, exported from the
+Figma frame "Slide 16:9 - 1".
