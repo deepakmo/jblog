@@ -119,7 +119,7 @@ nowej gałęzi:
 - Download as Ultra HD (3840 px) or Full HD (1920 px), JPG or PNG, one photo
   at a time or all of them as a .zip.
 
-The default template is `template-maker/overlay@2x.png` (3840×2160), exported
+The default template is `template-maker/template-default@2x.png` (3840×2160), exported
 at 2× from the Figma frame "Slide 16:9 - 1". The header logo is
 `template-maker/logo.png`.
 
